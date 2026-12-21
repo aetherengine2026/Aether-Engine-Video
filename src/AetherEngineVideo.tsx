@@ -3,23 +3,35 @@ import { AbsoluteFill, Audio, Sequence, staticFile } from "remotion";
 import {
   HudBar,
   KineticBg,
-  M1_NewsHook,
-  M2_SpreadWhip,
-  M3_HighLot,
-  M4_RebateStream,
-  M5_Overtrade,
-  M6_RiskRadar,
-  M7_AetherCore,
-  M8_Cta,
   SyncCaption,
+  V_AetherIntro,
+  V_Bahaya,
+  V_BlueRed,
+  V_CandleWhip,
+  V_CtaBio,
+  V_Disclaimer,
+  V_FocusOne,
+  V_GampangStamp,
+  V_HardSL,
+  V_IBShout,
+  V_Intro,
+  V_KomisiTebal,
+  V_LotGede,
+  V_NewsGrid,
+  V_NotRamean,
+  V_Overtrade,
+  V_RebateFlow,
+  V_RuleControl,
+  V_SpreadWiden,
+  V_WarningExtrem,
 } from "./scenesA";
 
 const Sfx: React.FC<{ at: number; file: "pop" | "chime" | "whoosh" | "thud"; vol?: number }> = ({
   at,
   file,
-  vol = 0.55,
+  vol = 0.45,
 }) => (
-  <Sequence from={at} durationInFrames={35}>
+  <Sequence from={at} durationInFrames={30}>
     <Audio src={staticFile(`sfx/${file}.mp3`)} volume={vol} />
   </Sequence>
 );
@@ -29,30 +41,46 @@ export const AetherEngineVideo: React.FC = () => (
     <KineticBg />
     <Audio src={staticFile("vo.mp3")} volume={1} />
 
-    {/* 8 Motion Scenes + buffer akhir agar kalimat terakhir tidak terpotong */}
-    <Sequence from={0} durationInFrames={270}><M1_NewsHook /></Sequence>
-    <Sequence from={270} durationInFrames={270}><M2_SpreadWhip /></Sequence>
-    <Sequence from={540} durationInFrames={150}><M3_HighLot /></Sequence>
-    <Sequence from={690} durationInFrames={270}><M4_RebateStream /></Sequence>
-    <Sequence from={960} durationInFrames={180}><M5_Overtrade /></Sequence>
-    <Sequence from={1140} durationInFrames={300}><M6_RiskRadar /></Sequence>
-    <Sequence from={1440} durationInFrames={270}><M7_AetherCore /></Sequence>
-    <Sequence from={1710} durationInFrames={195}><M8_Cta /></Sequence>
+    {/* 20 Visual Cut Cepat = persis 21 cue subtitles.srt (1900 frames @ 30fps) */}
+    <Sequence from={0} durationInFrames={56}><V_Intro /></Sequence>
+    <Sequence from={56} durationInFrames={85}><V_IBShout /></Sequence>
+    <Sequence from={141} durationInFrames={147}><V_NewsGrid /></Sequence>
+    <Sequence from={288} durationInFrames={42}><V_GampangStamp /></Sequence>
+    <Sequence from={330} durationInFrames={85}><V_SpreadWiden /></Sequence>
+    <Sequence from={415} durationInFrames={154}><V_CandleWhip /></Sequence>
+    <Sequence from={569} durationInFrames={79}><V_LotGede /></Sequence>
+    <Sequence from={648} durationInFrames={84}><V_Bahaya /></Sequence>
+    <Sequence from={732} durationInFrames={95}><V_BlueRed /></Sequence>
+    <Sequence from={827} durationInFrames={141}><V_RebateFlow /></Sequence>
+    <Sequence from={968} durationInFrames={58}><V_Overtrade /></Sequence>
+    <Sequence from={1026} durationInFrames={81}><V_KomisiTebal /></Sequence>
+    <Sequence from={1107} durationInFrames={149}><V_WarningExtrem /></Sequence>
+    <Sequence from={1256} durationInFrames={82}><V_NotRamean /></Sequence>
+    <Sequence from={1338} durationInFrames={112}><V_RuleControl /></Sequence>
+    <Sequence from={1450} durationInFrames={113}><V_AetherIntro /></Sequence>
+    <Sequence from={1563} durationInFrames={62}><V_FocusOne /></Sequence>
+    <Sequence from={1625} durationInFrames={123}><V_HardSL /></Sequence>
+    <Sequence from={1748} durationInFrames={49}><V_Disclaimer /></Sequence>
+    <Sequence from={1797} durationInFrames={103}><V_CtaBio /></Sequence>
 
-    {/* SFX sync ke perpindahan & beat */}
-    <Sfx at={120} file="pop" vol={0.42} />
-    <Sfx at={160} file="pop" vol={0.42} />
-    <Sfx at={200} file="pop" vol={0.42} />
-    <Sfx at={270} file="whoosh" vol={0.48} />
-    <Sfx at={340} file="thud" vol={0.6} />
-    <Sfx at={540} file="thud" vol={0.6} />
-    <Sfx at={690} file="whoosh" vol={0.48} />
-    <Sfx at={720} file="chime" vol={0.42} />
-    <Sfx at={960} file="whoosh" vol={0.48} />
-    <Sfx at={1020} file="thud" vol={0.58} />
-    <Sfx at={1140} file="whoosh" vol={0.48} />
-    <Sfx at={1440} file="whoosh" vol={0.48} />
-    <Sfx at={1710} file="chime" vol={0.48} />
+    {/* SFX di tiap transisi penting */}
+    <Sfx at={56} file="whoosh" vol={0.45} />
+    <Sfx at={141} file="pop" vol={0.4} />
+    <Sfx at={288} file="thud" vol={0.6} />
+    <Sfx at={330} file="whoosh" vol={0.45} />
+    <Sfx at={415} file="thud" vol={0.58} />
+    <Sfx at={648} file="thud" vol={0.62} />
+    <Sfx at={732} file="whoosh" vol={0.45} />
+    <Sfx at={827} file="chime" vol={0.45} />
+    <Sfx at={968} file="whoosh" vol={0.45} />
+    <Sfx at={1026} file="chime" vol={0.45} />
+    <Sfx at={1107} file="thud" vol={0.55} />
+    <Sfx at={1256} file="whoosh" vol={0.45} />
+    <Sfx at={1338} file="pop" vol={0.42} />
+    <Sfx at={1450} file="chime" vol={0.48} />
+    <Sfx at={1625} file="pop" vol={0.42} />
+    <Sfx at={1748} file="thud" vol={0.58} />
+    <Sfx at={1797} file="chime" vol={0.5} />
 
     <HudBar />
     <SyncCaption />

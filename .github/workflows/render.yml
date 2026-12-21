@@ -6,8 +6,8 @@ jobs:
   render:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: "22"
       - name: Install FFmpeg & library Chrome
@@ -39,9 +39,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Render Video MP4
         run: npx remotion render src/index.ts AetherEngineVideo out/video.mp4
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: aether-engine-tiktok
           path: out/video.mp4
           retention-days: 1
-          

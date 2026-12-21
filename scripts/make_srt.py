@@ -1,14 +1,36 @@
 import re
+import subprocess
 from faster_whisper import WhisperModel
 
+subprocess.run(
+    [
+        "ffmpeg",
+        "-y",
+        "-i",
+        "public/vo.mp3",
+        "-ar",
+        "16000",
+        "-ac",
+        "1",
+        "-c:a",
+        "pcm_s16le",
+        "public/vo_16k.wav",
+    ],
+    check=True,
+    stdout=subprocess.DEVNULL,
+    stderr=subprocess.DEVNULL,
+)
+
 model = WhisperModel("small", device="cpu", compute_type="int8")
-segs, _ = model.transcribe("public/vo.mp3", language="id", vad_filter=True)
+segs, _ = model.transcribe("public/vo_16k.wav", language="id", vad_filter=True)
+
 
 def fmt_time(t: float) -> str:
     h = int(t // 3600)
     m = int((t % 3600) // 60)
     s = t % 60
     return f"{h:02d}:{m:02d}:{s:06.3f}".replace(".", ",")
+
 
 replacements = [
     (r"\bnfp\b", "NFP"),

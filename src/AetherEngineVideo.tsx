@@ -29,7 +29,7 @@ export const AetherEngineVideo: React.FC = () => (
     <KineticBg />
     <Audio src={staticFile("vo.mp3")} volume={1} />
 
-    {/* 8 Motion Scenes = 1860 frames (62s @ 30fps) sinkron ASR video_1.mp4 */}
+    {/* 8 Motion Scenes + buffer akhir agar kalimat terakhir tidak terpotong */}
     <Sequence from={0} durationInFrames={270}><M1_NewsHook /></Sequence>
     <Sequence from={270} durationInFrames={270}><M2_SpreadWhip /></Sequence>
     <Sequence from={540} durationInFrames={150}><M3_HighLot /></Sequence>
@@ -37,22 +37,22 @@ export const AetherEngineVideo: React.FC = () => (
     <Sequence from={960} durationInFrames={180}><M5_Overtrade /></Sequence>
     <Sequence from={1140} durationInFrames={300}><M6_RiskRadar /></Sequence>
     <Sequence from={1440} durationInFrames={270}><M7_AetherCore /></Sequence>
-    <Sequence from={1710} durationInFrames={150}><M8_Cta /></Sequence>
+    <Sequence from={1710} durationInFrames={195}><M8_Cta /></Sequence>
 
     {/* SFX sync ke perpindahan & beat */}
-    <Sfx at={120} file="pop" vol={0.45} />
-    <Sfx at={160} file="pop" vol={0.45} />
-    <Sfx at={200} file="pop" vol={0.45} />
-    <Sfx at={270} file="whoosh" vol={0.5} />
-    <Sfx at={340} file="thud" vol={0.65} />
-    <Sfx at={540} file="thud" vol={0.65} />
-    <Sfx at={690} file="whoosh" vol={0.5} />
-    <Sfx at={720} file="chime" vol={0.45} />
-    <Sfx at={960} file="whoosh" vol={0.5} />
-    <Sfx at={1020} file="thud" vol={0.6} />
-    <Sfx at={1140} file="whoosh" vol={0.5} />
-    <Sfx at={1440} file="whoosh" vol={0.5} />
-    <Sfx at={1710} file="chime" vol={0.5} />
+    <Sfx at={120} file="pop" vol={0.42} />
+    <Sfx at={160} file="pop" vol={0.42} />
+    <Sfx at={200} file="pop" vol={0.42} />
+    <Sfx at={270} file="whoosh" vol={0.48} />
+    <Sfx at={340} file="thud" vol={0.6} />
+    <Sfx at={540} file="thud" vol={0.6} />
+    <Sfx at={690} file="whoosh" vol={0.48} />
+    <Sfx at={720} file="chime" vol={0.42} />
+    <Sfx at={960} file="whoosh" vol={0.48} />
+    <Sfx at={1020} file="thud" vol={0.58} />
+    <Sfx at={1140} file="whoosh" vol={0.48} />
+    <Sfx at={1440} file="whoosh" vol={0.48} />
+    <Sfx at={1710} file="chime" vol={0.48} />
 
     <HudBar />
     <SyncCaption />

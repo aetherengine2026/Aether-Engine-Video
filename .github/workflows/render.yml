@@ -1,0 +1,47 @@
+name: Render Aether Engine Video
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install FFmpeg & library Chrome
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            ffmpeg libnss3 libdbus-1-3 libatk1.0-0 libasound2t64 libxrandr2 \
+            libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 \
+            libgbm-dev libcups2 libcairo2 libpango-1.0-0 libatk-bridge2.0-0
+      - name: Siapkan aset logo & konversi VO
+        run: |
+          mkdir -p public
+          if [ -f logo.png ]; then
+            cp logo.png public/logo.png
+          elif [ ! -f public/logo.png ]; then
+            echo "Error: file logo.png belum ditemukan di repo!"
+            exit 1
+          fi
+          if [ -f vo.mp3 ]; then
+            ffmpeg -y -i vo.mp3 -codec:a libmp3lame -qscale:a 2 public/vo.mp3
+          elif [ -f public/vo.mp3 ]; then
+            ffmpeg -y -i public/vo.mp3 -codec:a libmp3lame -qscale:a 2 public/vo_fixed.mp3
+            mv public/vo_fixed.mp3 public/vo.mp3
+          else
+            echo "Error: file vo.mp3 belum ditemukan di repo!"
+            exit 1
+          fi
+      - name: Install paket Remotion
+        run: npm install --no-audit --no-fund
+      - name: Render Video MP4
+        run: npx remotion render src/index.ts AetherEngineVideo out/video.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aether-engine-tiktok
+          path: out/video.mp4
+          retention-days: 1
+          

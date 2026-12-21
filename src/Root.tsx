@@ -8,7 +8,7 @@ export const RemotionRoot: React.FC = () => {
       <Composition
         id="AetherEngineVideo"
         component={AetherEngineVideo}
-        durationInFrames={1860}
+        durationInFrames={1905}
         fps={30}
         width={1080}
         height={1920}

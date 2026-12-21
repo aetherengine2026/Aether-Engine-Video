@@ -41,7 +41,7 @@ export const AetherEngineVideo: React.FC = () => (
     <KineticBg />
     <Audio src={staticFile("vo.mp3")} volume={1} />
 
-    {/* 20 Visual Cut Cepat = persis 21 cue subtitles.srt (1900 frames @ 30fps) */}
+    {/* 20 Ilustrasi Motion Cut = persis 21 cue subtitles.srt (1900 frames @ 30fps) */}
     <Sequence from={0} durationInFrames={56}><V_Intro /></Sequence>
     <Sequence from={56} durationInFrames={85}><V_IBShout /></Sequence>
     <Sequence from={141} durationInFrames={147}><V_NewsGrid /></Sequence>
@@ -63,7 +63,6 @@ export const AetherEngineVideo: React.FC = () => (
     <Sequence from={1748} durationInFrames={49}><V_Disclaimer /></Sequence>
     <Sequence from={1797} durationInFrames={103}><V_CtaBio /></Sequence>
 
-    {/* SFX di tiap transisi penting */}
     <Sfx at={56} file="whoosh" vol={0.45} />
     <Sfx at={141} file="pop" vol={0.4} />
     <Sfx at={288} file="thud" vol={0.6} />

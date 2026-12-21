@@ -45,37 +45,7 @@ jobs:
             cp subtitles.srt public/subtitles.srt
           else
             python3 -m pip install --break-system-packages -q faster-whisper
-            python3 - <<'EOF'
-import re
-from faster_whisper import WhisperModel
-
-model = WhisperModel("small", device="cpu", compute_type="int8")
-segs, _ = model.transcribe("public/vo.mp3", language="id", vad_filter=True)
-
-fmt = lambda t: f"{int(t//3600):02}:{int((t%3600)//60):02}:{t%60:06.3f}".replace(".", ",")
-fixes = [
-    (r"\bnfp\b", "NFP"),
-    (r"\bcpi\b", "CPI"),
-    (r"\bppi\b", "PPI"),
-    (r"\bfomc\b", "FOMC"),
-    (r"\bxau ?usd\b", "XAUUSD"),
-    (r"\baether engine\b", "Aether Engine"),
-    (r"\brebate\b", "rebate"),
-]
-
-out = []
-idx = 1
-for s in segs:
-    txt = s.text.strip()
-    if not txt:
-        continue
-    for pat, rep in fixes:
-        txt = re.sub(pat, rep, txt, flags=re.IGNORECASE)
-    out.append(f"{idx}\n{fmt(s.start)} --> {fmt(s.end)}\n{txt}\n")
-    idx += 1
-
-open("public/subtitles.srt", "w", encoding="utf-8").write("\n".join(out))
-EOF
+            python3 scripts/make_srt.py
           fi
           cat public/subtitles.srt
       - name: Generate SFX otomatis

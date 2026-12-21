@@ -44,7 +44,7 @@ jobs:
           if [ -f subtitles.srt ]; then
             cp subtitles.srt public/subtitles.srt
           else
-            python3 -m pip install --break-system-packages -q faster-whisper
+            python3 -m pip install --break-system-packages -q "av==13.1.0" faster-whisper
             python3 scripts/make_srt.py
           fi
           cat public/subtitles.srt

@@ -19,22 +19,36 @@ jobs:
             libgbm-dev libcups2 libcairo2 libpango-1.0-0 libatk-bridge2.0-0
       - name: Siapkan aset logo & konversi VO
         run: |
-          mkdir -p public
+          mkdir -p public public/sfx
           if [ -f logo.png ]; then
             cp logo.png public/logo.png
           elif [ ! -f public/logo.png ]; then
             echo "Error: file logo.png belum ditemukan di repo!"
             exit 1
           fi
-          if [ -f vo.mp3 ]; then
+          if [ -f vo.wav ]; then
+            ffmpeg -y -i vo.wav -codec:a libmp3lame -qscale:a 2 public/vo.mp3
+          elif [ -f public/vo.wav ]; then
+            ffmpeg -y -i public/vo.wav -codec:a libmp3lame -qscale:a 2 public/vo.mp3
+          elif [ -f vo.mp3 ]; then
             ffmpeg -y -i vo.mp3 -codec:a libmp3lame -qscale:a 2 public/vo.mp3
           elif [ -f public/vo.mp3 ]; then
             ffmpeg -y -i public/vo.mp3 -codec:a libmp3lame -qscale:a 2 public/vo_fixed.mp3
             mv public/vo_fixed.mp3 public/vo.mp3
           else
-            echo "Error: file vo.mp3 belum ditemukan di repo!"
+            echo "Error: file vo.wav atau vo.mp3 belum ditemukan di repo!"
             exit 1
           fi
+      - name: Generate SFX otomatis
+        run: |
+          ffmpeg -y -f lavfi -i "sine=frequency=620:duration=0.07" \
+            -af "afade=t=out:st=0.02:d=0.05,volume=0.45" public/sfx/pop.mp3
+          ffmpeg -y -f lavfi -i "sine=frequency=980:duration=0.22" \
+            -af "afade=t=in:st=0:d=0.01,afade=t=out:st=0.05:d=0.17,volume=0.32" public/sfx/chime.mp3
+          ffmpeg -y -f lavfi -i "anoisesrc=d=0.28:c=pink:r=44100:a=0.35" \
+            -af "bandpass=f=700:width_type=h:w=500,afade=t=in:st=0:d=0.09,afade=t=out:st=0.12:d=0.16,volume=0.5" public/sfx/whoosh.mp3
+          ffmpeg -y -f lavfi -i "sine=frequency=95:duration=0.32" \
+            -af "afade=t=in:st=0:d=0.01,afade=t=out:st=0.06:d=0.26,volume=0.65" public/sfx/thud.mp3
       - name: Install paket Remotion
         run: npm install --no-audit --no-fund
       - name: Render Video MP4
@@ -44,3 +58,4 @@ jobs:
           name: aether-engine-tiktok
           path: out/video.mp4
           retention-days: 1
+          

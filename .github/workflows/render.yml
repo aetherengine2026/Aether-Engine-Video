@@ -20,6 +20,7 @@ jobs:
       - name: Siapkan aset logo & konversi VO
         run: |
           mkdir -p public public/sfx
+          cp s*.jpg public/
           if [ -f logo.png ]; then
             cp logo.png public/logo.png
           elif [ ! -f public/logo.png ]; then

@@ -28,13 +28,13 @@ jobs:
           fi
 
           if [ -f vo.wav ]; then
-            ffmpeg -y -i vo.wav -codec:a libmp3lame -qscale:a 2 public/vo.mp3
+            ffmpeg -y -i vo.wav -af loudnorm=I=-14:TP=-1.5:LRA=11 -ar 44100 -codec:a libmp3lame -qscale:a 2 public/vo.mp3
           elif [ -f public/vo.wav ]; then
-            ffmpeg -y -i public/vo.wav -codec:a libmp3lame -qscale:a 2 public/vo.mp3
+            ffmpeg -y -i public/vo.wav -af loudnorm=I=-14:TP=-1.5:LRA=11 -ar 44100 -codec:a libmp3lame -qscale:a 2 public/vo.mp3
           elif [ -f vo.mp3 ]; then
-            ffmpeg -y -i vo.mp3 -codec:a libmp3lame -qscale:a 2 public/vo.mp3
+            ffmpeg -y -i vo.mp3 -af loudnorm=I=-14:TP=-1.5:LRA=11 -ar 44100 -codec:a libmp3lame -qscale:a 2 public/vo.mp3
           elif [ -f public/vo.mp3 ]; then
-            ffmpeg -y -i public/vo.mp3 -codec:a libmp3lame -qscale:a 2 public/vo_fixed.mp3
+            ffmpeg -y -i public/vo.mp3 -af loudnorm=I=-14:TP=-1.5:LRA=11 -ar 44100 -codec:a libmp3lame -qscale:a 2 public/vo_fixed.mp3
             mv public/vo_fixed.mp3 public/vo.mp3
           else
             echo "Error: file vo.wav atau vo.mp3 belum ditemukan di repo!"

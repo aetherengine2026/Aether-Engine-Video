@@ -1,146 +1,125 @@
 import React from "react";
-import { AbsoluteFill, Audio, Img, Sequence, interpolate, random, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
-import { C, CL, HF, BF } from "./scenesA";
-
-const lin = (f: number, a: number, b: number, x = 0, y = 1) => interpolate(f, [a, b], [x, y], CL);
-
-const Pop: React.FC<{ d?: number; children: React.ReactNode }> = ({ d = 0, children }) => {
-  const f = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const p = spring({ frame: f - d, fps, config: { damping: 12, stiffness: 180, mass: 0.7 } });
-  return <div style={{ opacity: f < d ? 0 : Math.min(1, p * 2), transform: `scale(${0.6 + 0.4 * p})` }}>{children}</div>;
-};
-const T: React.FC<{ s?: number; c?: string; children: React.ReactNode }> = ({ s = 90, c = C.text, children }) => (
-  <div style={{ fontFamily: HF, fontWeight: 800, fontSize: s, color: c, textAlign: "center", lineHeight: 1.1 }}>{children}</div>
-);
-const Box: React.FC<{ c?: string; children: React.ReactNode }> = ({ c = C.gold, children }) => (
-  <div style={{ width: 760, boxSizing: "border-box", padding: "28px 34px", borderRadius: 30, background: C.surface, border: `3px solid ${c}`, boxShadow: `0 0 50px ${c}33` }}>{children}</div>
-);
-const Stage: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const f = useCurrentFrame();
-  return (
-    <div style={{ position: "absolute", top: 220, left: 84, width: 846, height: 1140, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 40, transform: `scale(${1 + f * 0.0002})` }}>
-      {children}
-    </div>
-  );
-};
-
-// garis harga: up = naik, down = berlawanan
-const Line: React.FC<{ up: boolean; from?: number; dur?: number }> = ({ up, from = 0, dur = 80 }) => {
-  const f = useCurrentFrame();
-  const d = Array.from({ length: 29 }, (_, i) => {
-    const base = up ? 340 - i * 10 : 70 + i * 10;
-    return `${i ? "L" : "M"}${i * 30},${base + (random(`p${i}`) - 0.5) * 60}`;
-  }).join(" ");
-  return (
-    <svg width="840" height="420">
-      <path d={d} fill="none" stroke={up ? C.green : C.red} strokeWidth="9" strokeLinejoin="round" pathLength={1} strokeDasharray="1" strokeDashoffset={1 - lin(f, from, from + dur)} />
-    </svg>
-  );
-};
+import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { C, HF, BF } from "./scenesA";
+import { Board, Bubble, Head, Money, Raka, Room, lin } from "./Raka";
 
 // frame lokal tiap scene
-const Deposit = () => (
-  <Stage>
-    <T s={110} c={C.goldBright}>RAKA</T>
-    <Box><T s={44} c={C.muted}>BARU DEPOSIT</T><T s={140}>$1.000</T></Box>
-    <Line up from={90} />
-    <Pop d={170}><T s={76} c={C.green}>"Yakin banget." 😎</T></Pop>
-  </Stage>
-);
+const Deposit = () => {
+  const f = useCurrentFrame();
+  return (
+    <Room>
+      {f > 90 && <Board up from={90} />}
+      <Raka mood={f < 170 ? "happy" : "smug"} />
+      <Bubble d={10} text="Deposit $1.000 ✓" c={C.goldBright} />
+    </Room>
+  );
+};
 const BigLot = () => {
   const f = useCurrentFrame();
   return (
-    <Stage>
-      <T s={60} c={C.muted}>DIA BUKA</T>
-      <T s={240} c={C.amber}>{lin(f, 0, 30, 0.01, 0.5).toFixed(2)}</T>
-      <T s={70}>LOT</T>
-      <Pop d={57}><Box c={C.amber}><T s={66}>"Sekali ini aja."</T></Box></Pop>
-    </Stage>
+    <Room tint={C.amber}>
+      <Board up />
+      <Raka mood="smug" tap />
+      <Bubble d={0} text={`LOT ${lin(f, 0, 30, 0.01, 0.5).toFixed(2)}`} c={C.amber} />
+      {f >= 57 && <Bubble d={57} text="Sekali ini aja…" y={1150} />}
+    </Room>
   );
 };
 const Loss = () => {
   const f = useCurrentFrame();
   return (
-    <Stage>
-      <T c={C.red}>BERLAWANAN $5</T>
-      <Line up={false} dur={75} />
-      <Pop d={84}><Box c={C.red}><T s={150} c={C.red}>−$250</T><T s={44}>0,50 lot × $5</T></Box></Pop>
-      {f >= 156 && <Pop d={156}><T s={70} c={C.muted}>Hilang.</T></Pop>}
-    </Stage>
+    <Room tint={C.red}>
+      <Board up={false} dur={80} />
+      <Raka mood={f < 40 ? "smug" : f < 156 ? "shock" : "sad"} />
+      <Money from={84} />
+      <Bubble d={84} text="−$250" c={C.red} />
+    </Room>
   );
 };
 const Revenge = () => {
   const f = useCurrentFrame();
-  const shake = f >= 115 && f < 140 ? Math.sin(f * 4) * 18 : 0;
   return (
-    <Stage>
-      <div style={{ transform: `translateX(${shake}px)` }}><T s={170}>{f >= 115 ? "💥" : "😤"}</T></div>
-      <T c={C.amber}>NGGAK TERIMA</T>
-      <Pop d={38}><Box c={C.amber}><T s={60}>Masuk lagi: 0,50 lot</T></Box></Pop>
-      <Pop d={115}><Box c={C.red}><T s={100} c={C.red}>KENA LAGI</T><T s={60} c={C.red}>−$250</T></Box></Pop>
-    </Stage>
+    <Room tint={C.red}>
+      <Board up={false} from={55} dur={60} />
+      <Raka mood={f < 115 ? "angry" : "shock"} tap={f < 115} />
+      <Money from={115} />
+      <Bubble d={38} text="Masuk lagi!" c={C.amber} />
+      {f >= 115 && <Bubble d={115} text="KENA LAGI" c={C.red} />}
+    </Room>
   );
 };
 const Half = () => {
   const f = useCurrentFrame();
-  const bal = Math.round(lin(f, 10, 60, 1000, 500));
+  const h = lin(f, 10, 60, 300, 150);
   return (
-    <Stage>
-      <Box c={C.red}><T s={44} c={C.muted}>SALDO RAKA</T><T s={150} c={C.red}>${bal}</T></Box>
-      <div style={{ width: 760, height: 56, borderRadius: 28, background: "#222733", overflow: "hidden" }}>
-        <div style={{ width: `${bal / 10}%`, height: "100%", background: C.red }} />
-      </div>
-      <Pop d={95}><T s={56}>Buat balik ke $1.000,<br />harus profit</T></Pop>
-      <Pop d={170}><T s={220} c={C.goldBright}>100%</T></Pop>
-    </Stage>
+    <Room tint={C.red}>
+      <Board up={false} dur={1} />
+      <Raka mood="sad" phone={false} />
+      <g transform="translate(80 0)">
+        <rect x="0" y="590" width="110" height="300" rx="16" fill="none" stroke="#C9CCD6" strokeWidth="7" />
+        <rect x="8" y={890 - h} width="94" height={h - 8} rx="10" fill={C.gold} />
+      </g>
+      <Bubble d={20} text={`Saldo $${Math.round(h / 0.3)}`} c={C.red} />
+      {f >= 170 && <Bubble d={170} text="Harus profit 100%" c={C.goldBright} y={1150} />}
+    </Room>
   );
 };
 const Rule = () => {
   const f = useCurrentFrame();
-  const type = (s: string, a: number, b: number) => s.slice(0, Math.floor(lin(f, a, b, 0, s.length)));
+  const w = (a: number) => lin(f, a, a + 30, 0, 1);
+  const writing = f > 185 && f < 280;
   return (
-    <Stage>
-      <T s={60} c={C.muted}>BESOKNYA…</T>
-      <Pop d={70}>
-        <div style={{ width: 760, height: 700, boxSizing: "border-box", padding: 60, borderRadius: 24, background: "#F4EFDF", transform: "rotate(-2deg)", fontFamily: BF, fontWeight: 800, color: "#1B1B1B", fontSize: 76, lineHeight: 1.5 }}>
-          <div style={{ fontSize: 44, color: "#8A6D1D" }}>ATURAN GUE 📝</div>
-          <div>{type("Sekali salah,", 185, 215)}</div>
-          <div>{type("maksimal rugi", 225, 255)}</div>
-          <div style={{ fontSize: 180, color: "#B3261E" }}>{type("$10", 225 + 25, 275)}</div>
-        </div>
-      </Pop>
-      <T s={40} c={C.muted}>{f >= 280 ? "= 1% dari $1.000 awal" : " "}</T>
-    </Stage>
+    <Room day tint={C.green}>
+      <Raka mood={f < 185 ? "calm" : "happy"} phone={false} />
+      {f >= 80 && (
+        <g>
+          <rect x="223" y="700" width="400" height="230" rx="12" fill="#F4EFDF" />
+          {[750, 800].map((y, i) => <path key={y} d={`M263 ${y} q30 -18 60 0 t60 0 t60 0 t60 0 t60 0`} stroke="#333" strokeWidth="7" fill="none" pathLength={1} strokeDasharray="1" strokeDashoffset={1 - w(185 + i * 35)} />)}
+          {f >= 250 && <text x="423" y="895" textAnchor="middle" fill="#B3261E" fontSize="84" fontWeight="800" fontFamily={HF}>MAX $10</text>}
+          {writing && <g transform={`translate(${290 + ((f * 7) % 260)} ${f < 220 ? 750 : 800}) rotate(35)`}><rect x="-8" y="-130" width="18" height="120" fill={C.gold} /><circle cy="-60" r="34" fill="#E8B08A" /></g>}
+        </g>
+      )}
+      <Bubble d={0} text="Besoknya…" />
+    </Room>
   );
 };
-const SmallLot = () => (
-  <Stage>
-    <Box><T s={54}>Jarak SL sama: $5</T></Box>
-    <T s={60} c={C.muted}>LOTNYA CUMA</T>
-    <Pop d={94}><T s={260} c={C.green}>0,02</T></Pop>
-    <Pop d={115}><Box c={C.green}><T s={60}>Rugi maks. $10</T></Box></Pop>
-  </Stage>
-);
-const Sleep = () => {
+const SmallLot = () => {
   const f = useCurrentFrame();
   return (
-    <Stage>
-      {["💤", "💤", "💤"].map((z, i) => <div key={i} style={{ fontSize: 60 + i * 20, opacity: (Math.sin(f / 14 - i) + 1) / 2, marginLeft: i * 120 - 60, marginBottom: -30 }}>{z}</div>).reverse()}
-      <T s={200}>🌙</T>
-      <Pop d={0}><T s={80} c={C.goldBright}>Bisa tidur.</T></Pop>
-      <Pop d={127}><Box c={C.red}><T s={56}>Posisinya: <span style={{ color: C.red }}>LOSS −$10</span></T></Box></Pop>
-    </Stage>
+    <Room day tint={C.green}>
+      <Board up={false} dur={60} />
+      <Raka mood={f < 94 ? "calm" : "happy"} tap={f > 70 && f < 100} />
+      <Bubble d={94} text="LOT 0,02" c={C.green} />
+      {f >= 115 && <Bubble d={115} text="Rugi maks. $10" y={1150} />}
+    </Room>
   );
 };
-const Comment = () => (
-  <Stage>
-    <T s={180}>💬</T>
-    <Box c={C.goldBright}><T s={72} c={C.goldBright}>Pernah di posisi Raka?</T></Box>
-    <Pop d={72}><T s={60}>Ceritain di komentar 👇</T></Pop>
-    <Img src={staticFile("logo.png")} style={{ width: 220, height: 170, objectFit: "contain" }} />
-  </Stage>
-);
+const Sleep = () => {
+  const f = useCurrentFrame();
+  const br = Math.sin(f / 16) * 8;
+  return (
+    <Room tint="#60A5FA">
+      <rect x="90" y="600" width="70" height="300" rx="20" fill="#5B3E2B" />
+      <rect x="140" y="660" width="300" height="140" rx="65" fill="#E9ECF5" />
+      <g transform="rotate(-14 300 640)"><Head mood="sleep" x={300} y={640} /></g>
+      <path d={`M350 ${750 - br} Q600 ${660 - br} 790 760 L790 900 L160 900 L160 790 Q260 760 350 ${750 - br}`} fill="#3B5BA9" />
+      {[0, 1, 2].map((i) => { const t = (f + i * 20) % 60; return <text key={i} x={400 + t * 2} y={540 - t * 3} fontSize={40 + t} fill="#fff" opacity={1 - t / 60} fontFamily={HF} fontWeight="800">Z</text>; })}
+      {f >= 127 && <Bubble d={127} text="Posisi: LOSS −$10" c={C.red} />}
+    </Room>
+  );
+};
+const Comment = () => {
+  const f = useCurrentFrame();
+  return (
+    <Room day tint={C.gold}>
+      <Raka mood="happy" phone={false} />
+      <path d={`M640 800 Q740 720 ${720 + Math.sin(f / 5) * 40} 560`} stroke="#3B5BA9" strokeWidth="66" fill="none" strokeLinecap="round" />
+      <circle cx={720 + Math.sin(f / 5) * 40} cy="545" r="40" fill="#E8B08A" />
+      <Bubble d={0} text="Pernah kayak gue?" c={C.goldBright} />
+      {f >= 72 && <Bubble d={72} text="Ceritain di komentar 👇" y={1150} />}
+    </Room>
+  );
+};
 
 const CUES: [number, number, string][] = [
   [0.36, 2.0, "Raka baru deposit seribu dolar."], [3.05, 6.6, "Malam itu dia lihat emas lagi kencang, dan dia yakin banget."],

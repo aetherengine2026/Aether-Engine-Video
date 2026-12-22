@@ -8,7 +8,7 @@ export const { fontFamily: BF } = loadI("normal", { weights: ["400", "600", "700
 
 export const C = {
   bg: "#07080C",
-  surface: "rgba(17,20,28,0.88)",
+  surface: "rgba(17,20,28,0.90)",
   gold: "#D4AF37",
   goldBright: "#F3DA82",
   goldDark: "#9D7B1D",
@@ -28,8 +28,8 @@ export const GOLD_TEXT: React.CSSProperties = {
   color: C.gold,
 };
 
-const sp = (f: number, fps: number, d = 0, dg = 15, sf = 360) =>
-  spring({ frame: Math.max(0, f - d), fps, config: { damping: dg, stiffness: sf, mass: 0.72 } });
+const sp = (f: number, fps: number, d = 0, dg = 15, sf = 390) =>
+  spring({ frame: Math.max(0, f - d), fps, config: { damping: dg, stiffness: sf, mass: 0.68 } });
 
 const ei = (f: number, a: number, b: number, from = 0, to = 1) =>
   interpolate(f, [a, b], [from, to], { ...CL, easing: Easing.bezier(0.16, 1, 0.3, 1) });
@@ -40,17 +40,28 @@ const fx = (dir: "row" | "column", gap = 0, extra?: React.CSSProperties): React.
 const ts = (ff: string, s: number, w: number, c: string, x?: React.CSSProperties): React.CSSProperties =>
   ({ fontFamily: ff, fontSize: s, fontWeight: w, color: c, ...x });
 
+// Corner HUD brackets untuk mengisi ruang kosong di sekitar ilustrasi
+const CornerTicks: React.FC<{ color?: string }> = ({ color = C.gold }) => (
+  <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={ab({ inset: 0, pointerEvents: "none", opacity: 0.35 })}>
+    <path d="M68 230 H112 M68 230 V274" stroke={color} strokeWidth="2.5" fill="none" />
+    <path d="M926 230 H882 M926 230 V274" stroke={color} strokeWidth="2.5" fill="none" />
+    <path d="M68 1280 H112 M68 1280 V1236" stroke={color} strokeWidth="2.5" fill="none" />
+    <path d="M926 1280 H882 M926 1280 V1236" stroke={color} strokeWidth="2.5" fill="none" />
+  </svg>
+);
+
 // Transisi ala editor: whip skew + zoom + flash tipis
 const CutStage: React.FC<{
   children: React.ReactNode;
   enter?: "left" | "right" | "up" | "punch";
   shakeAt?: number;
-}> = ({ children, enter = "punch", shakeAt }) => {
+  accent?: string;
+}> = ({ children, enter = "punch", shakeAt, accent = C.gold }) => {
   const f = useCurrentFrame();
   const { fps, durationInFrames: D } = useVideoConfig();
-  const p = sp(f, fps, 0, 14, 420);
-  const out = ei(f, Math.max(1, D - 4), D, 1, 0);
-  const flash = ei(f, 0, 6, 0.22, 0);
+  const p = sp(f, fps, 0, 14, 440);
+  const out = ei(f, Math.max(1, D - 3), D, 1, 0);
+  const flash = ei(f, 0, 4, 0.24, 0);
 
   const skew =
     enter === "left" ? (1 - p) * -7 :
@@ -58,19 +69,20 @@ const CutStage: React.FC<{
     enter === "up" ? (1 - p) * -4 : 0;
 
   const tx =
-    enter === "left" ? (1 - p) * 90 :
-    enter === "right" ? (1 - p) * -90 : 0;
+    enter === "left" ? (1 - p) * 95 :
+    enter === "right" ? (1 - p) * -95 : 0;
 
   const ty = enter === "up" ? (1 - p) * 65 : 0;
-  const sc = enter === "punch" ? 1.14 - 0.14 * p : 0.94 + 0.06 * p;
+  const sc = enter === "punch" ? 1.15 - 0.15 * p : 0.94 + 0.06 * p;
 
   const sh =
-    shakeAt !== undefined && f >= shakeAt && f <= shakeAt + 12
-      ? Math.sin(f * 3.8) * (12 - (f - shakeAt))
+    shakeAt !== undefined && f >= shakeAt && f <= shakeAt + 10
+      ? Math.sin(f * 4.1) * (11 - (f - shakeAt))
       : 0;
 
   return (
     <AbsoluteFill style={{ opacity: out, overflow: "hidden" }}>
+      <CornerTicks color={accent} />
       <div
         style={{
           width: "100%",
@@ -79,7 +91,7 @@ const CutStage: React.FC<{
           transformOrigin: "center center",
         }}
       >
-        <AbsoluteFill style={fx("column", 0, { padding: "215px 150px 305px 84px", justifyContent: "center" })}>
+        <AbsoluteFill style={fx("column", 0, { padding: "210px 150px 470px 84px", justifyContent: "center" })}>
           {children}
         </AbsoluteFill>
       </div>
@@ -104,10 +116,10 @@ export const KineticBg: React.FC = () => {
   const danger = (f >= 330 && f < 706) || (f >= 968 && f < 1237);
   const accent = danger ? C.red : C.gold;
 
-  const lines = Array.from({ length: 10 }, (_, i) => {
-    const x = ((i * 118 + f * (5 + (i % 3) * 2)) % 1160) - 80;
-    const y = ((i * 191 + (danger ? f * 9 : -f * 4) + 1920) % 1920);
-    return { x, y, len: 90 + (i % 4) * 45, op: 0.08 + (i % 3) * 0.05 };
+  const lines = Array.from({ length: 12 }, (_, i) => {
+    const x = ((i * 114 + f * (5.5 + (i % 3) * 2.2)) % 1160) - 80;
+    const y = ((i * 175 + (danger ? f * 9.5 : -f * 4.5) + 1920) % 1920);
+    return { x, y, len: 95 + (i % 4) * 48, op: 0.08 + (i % 3) * 0.05 };
   });
 
   return (
@@ -116,22 +128,22 @@ export const KineticBg: React.FC = () => {
         style={ab({
           inset: -120,
           backgroundImage:
-            "linear-gradient(rgba(212,175,55,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(212,175,55,.05) 1px,transparent 1px)",
+            "linear-gradient(rgba(212,175,55,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(212,175,55,.055) 1px,transparent 1px)",
           backgroundSize: "96px 96px",
-          transform: `translate3d(${-(f * 2.2) % 96}px, ${Math.sin(f / 22) * 24}px, 0)`,
+          transform: `translate3d(${-(f * 2.5) % 96}px, ${Math.sin(f / 20) * 26}px, 0)`,
         })}
       />
       <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={ab({ inset: 0, pointerEvents: "none" })}>
         <circle
-          cx={510 + Math.sin(f / 28) * 65}
-          cy={880 + Math.cos(f / 32) * 55}
-          r={420 + Math.sin(f / 12) * 24}
+          cx={505 + Math.sin(f / 24) * 70}
+          cy={820 + Math.cos(f / 28) * 60}
+          r={410 + Math.sin(f / 10) * 26}
           fill="none"
           stroke={accent}
-          strokeWidth={1.5}
+          strokeWidth={1.6}
           strokeDasharray="18 22"
-          opacity={0.18}
-          transform={`rotate(${f * 0.6} 510 880)`}
+          opacity={0.2}
+          transform={`rotate(${f * 0.75} 505 820)`}
         />
         {lines.map((l, i) => (
           <line
@@ -139,7 +151,7 @@ export const KineticBg: React.FC = () => {
             x1={l.x}
             y1={l.y}
             x2={l.x + l.len}
-            y2={l.y + (danger ? 26 : -14)}
+            y2={l.y + (danger ? 28 : -16)}
             stroke={accent}
             strokeWidth={2}
             opacity={l.op}
@@ -150,8 +162,8 @@ export const KineticBg: React.FC = () => {
         style={ab({
           inset: 0,
           background: danger
-            ? "radial-gradient(circle at 48% 48%, rgba(239,107,107,0.16), rgba(7,8,12,0.86) 72%)"
-            : "radial-gradient(circle at 48% 48%, rgba(212,175,55,0.15), rgba(7,8,12,0.86) 72%)",
+            ? "radial-gradient(circle at 48% 45%, rgba(239,107,107,0.17), rgba(7,8,12,0.88) 72%)"
+            : "radial-gradient(circle at 48% 45%, rgba(212,175,55,0.16), rgba(7,8,12,0.88) 72%)",
         })}
       />
       <div style={ab({ top: 0, left: 0, right: 0, height: 8, backgroundColor: "rgba(255,255,255,.08)" })}>
@@ -182,7 +194,7 @@ export const HudBar: React.FC = () => {
     f < 1434 ? ["WARNING • RISK", C.red] :
     f < 1717 ? ["AETHER ENGINE", C.green] : ["LINK BIO", C.goldBright];
 
-  const shift = (f * 5.8) % 520;
+  const shift = (f * 6.2) % 520;
   const ticks = ["XAUUSD LIVE", "NFP • CPI • PPI • FOMC", "SPREAD ALERT", "REBATE ACTIVE", "HARD SL LOCK"];
 
   return (
@@ -240,38 +252,83 @@ export const SRT_CUES: readonly (readonly [number, number, string])[] = [
   [1856, 1886, "cek link di bio."],
 ];
 
+// Subtitle bergerak per kata (word-by-word highlight + pop), posisi dinaikkan ke bottom: 365
 export const SyncCaption: React.FC = () => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const hit = SRT_CUES.find(([a, b]) => f >= a && f <= b + 6);
+  const hit = SRT_CUES.find(([a, b]) => f >= a && f <= b + 5);
   if (!hit) return null;
-  const [a, , text] = hit;
-  const p = sp(f, fps, a, 16, 420);
+  const [a, b, text] = hit;
+  const words = text.split(/\s+/).filter(Boolean);
+  const span = Math.max(1, b - a);
+  const step = span / words.length;
+  const activeIdx = Math.min(words.length - 1, Math.max(0, Math.floor((f - a) / step)));
+  const boxPop = sp(f, fps, a, 16, 440);
 
   return (
-    <div style={ab({ bottom: 205, left: 84, right: 150, display: "flex", justifyContent: "center", opacity: Math.min(1, p * 1.4), transform: `translate3d(0,${(1 - p) * 14}px,0)` })}>
-      <div style={{ padding: "14px 24px", borderRadius: 18, backgroundColor: "rgba(7,8,12,0.95)", border: "1.5px solid rgba(212,175,55,0.45)", ...ts(HF, 28, 700, C.text, { textAlign: "center", lineHeight: 1.24 }) }}>
-        {text}
+    <div
+      style={ab({
+        bottom: 365,
+        left: 84,
+        right: 150,
+        display: "flex",
+        justifyContent: "center",
+        opacity: Math.min(1, boxPop * 1.4),
+        transform: `translate3d(0,${(1 - boxPop) * 14}px,0)`,
+      })}
+    >
+      <div
+        style={{
+          padding: "14px 24px",
+          borderRadius: 18,
+          backgroundColor: "rgba(7,8,12,0.95)",
+          border: "1.5px solid rgba(212,175,55,0.48)",
+          ...fx("row", 8, { flexWrap: "wrap", justifyContent: "center", maxWidth: 840 }),
+        }}
+      >
+        {words.map((w, i) => {
+          const wStart = a + i * step;
+          const isActive = i === activeIdx;
+          const isPast = i < activeIdx;
+          const wPop = sp(f, fps, wStart, 12, 520);
+          return (
+            <span
+              key={`${a}-${i}`}
+              style={{
+                ...ts(HF, 29, 800, isActive ? C.goldBright : isPast ? C.text : "rgba(245,245,247,0.45)", {
+                  lineHeight: 1.22,
+                  padding: isActive ? "2px 8px" : "2px 2px",
+                  borderRadius: 8,
+                  backgroundColor: isActive ? "rgba(212,175,55,0.22)" : "transparent",
+                  transform: `translate3d(0,${(1 - wPop) * 8}px,0) scale(${isActive ? 1.09 : 1})`,
+                  display: "inline-block",
+                }),
+              }}
+            >
+              {w}
+            </span>
+          );
+        })}
       </div>
     </div>
   );
 };
 
-// ===== ILUSTRASI MOTION GRAPHIC (20 CUT) =====
+// ===== ILUSTRASI MOTION GRAPHIC (21 CUT) =====
 
 export const V_Intro: React.FC = () => {
   const f = useCurrentFrame();
-  const ring = (f * 3) % 360;
+  const ring = (f * 3.5) % 360;
   return (
     <CutStage enter="punch">
       <div style={{ width: "100%", textAlign: "center" }}>
-        <svg width="260" height="260" viewBox="0 0 260 260" style={{ display: "block", margin: "0 auto 14px" }}>
-          <circle cx="130" cy="130" r="106" fill="none" stroke="rgba(212,175,55,0.22)" strokeWidth="3" strokeDasharray="14 10" transform={`rotate(${ring} 130 130)`} />
-          <circle cx="130" cy="130" r="76" fill="rgba(212,175,55,0.08)" stroke={C.gold} strokeWidth="3" />
-          <path d="M98 112 L152 84 L152 176 L98 148 Z" fill={C.goldBright} />
-          <path d="M168 104 Q188 130 168 156" fill="none" stroke={C.amber} strokeWidth="6" strokeLinecap="round" />
+        <svg width="250" height="250" viewBox="0 0 250 250" style={{ display: "block", margin: "0 auto 12px" }}>
+          <circle cx="125" cy="125" r="102" fill="none" stroke="rgba(212,175,55,0.25)" strokeWidth="3" strokeDasharray="14 10" transform={`rotate(${ring} 125 125)`} />
+          <circle cx="125" cy="125" r="74" fill="rgba(212,175,55,0.09)" stroke={C.gold} strokeWidth="3" />
+          <path d="M94 108 L148 80 L148 170 L94 142 Z" fill={C.goldBright} />
+          <path d="M164 100 Q184 125 164 150" fill="none" stroke={C.amber} strokeWidth="6" strokeLinecap="round" />
         </svg>
-        <div style={{ ...ts(HF, 84, 800, C.text, { lineHeight: 1.0 }), ...GOLD_TEXT }}>JUJUR AJA</div>
+        <div style={{ ...ts(HF, 80, 800, C.text, { lineHeight: 1.0 }), ...GOLD_TEXT }}>JUJUR AJA</div>
       </div>
     </CutStage>
   );
@@ -279,19 +336,19 @@ export const V_Intro: React.FC = () => {
 
 export const V_IBShout: React.FC = () => {
   const f = useCurrentFrame();
-  const wave = 1 + 0.14 * Math.sin(f / 2.5);
+  const wave = 1 + 0.16 * Math.sin(f / 2.2);
   return (
     <CutStage enter="left">
       <div style={{ width: "100%", textAlign: "center" }}>
-        <svg width="560" height="220" viewBox="0 0 560 220" style={{ display: "block", margin: "0 auto 12px" }}>
+        <svg width="620" height="230" viewBox="0 0 620 230" style={{ display: "block", margin: "0 auto 10px" }}>
           {[0, 1, 2, 3].map((i) => (
-            <circle key={i} cx="130" cy="110" r={36 + i * 26 * wave} fill="none" stroke={i % 2 === 0 ? C.gold : C.red} strokeWidth="3" opacity={0.65 - i * 0.14} />
+            <circle key={i} cx="130" cy="115" r={34 + i * 26 * wave} fill="none" stroke={i % 2 === 0 ? C.gold : C.red} strokeWidth="3" opacity={0.65 - i * 0.14} />
           ))}
-          <polygon points="85,78 155,48 155,172 85,142" fill={C.goldBright} />
-          <rect x="215" y="68" width="300" height="84" rx="22" fill={C.surface} stroke={C.gold} strokeWidth="2.5" />
-          <text x="365" y="124" textAnchor="middle" fill={C.goldBright} fontFamily={HF} fontSize="44" fontWeight="800">GAS! GAS!</text>
+          <polygon points="86,82 156,50 156,180 86,148" fill={C.goldBright} />
+          <rect x="235" y="70" width="340" height="90" rx="22" fill={C.surface} stroke={C.gold} strokeWidth="2.5" />
+          <text x="405" y="130" textAnchor="middle" fill={C.goldBright} fontFamily={HF} fontSize="46" fontWeight="800">GAS! GAS!</text>
         </svg>
-        <div style={ts(HF, 44, 800, C.text)}>BANYAK IB TERIAK</div>
+        <div style={ts(HF, 42, 800, C.text)}>BANYAK IB TERIAK</div>
       </div>
     </CutStage>
   );
@@ -305,14 +362,14 @@ export const V_NewsGrid: React.FC = () => {
     <CutStage enter="up">
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, width: "100%" }}>
         {list.map(([name, d], i) => {
-          const p = sp(f, fps, d, 14, 400);
-          const pulse = 1 + 0.04 * Math.sin(f / 4 + i);
+          const p = sp(f, fps, d, 14, 420);
+          const pulse = 1 + 0.045 * Math.sin(f / 3.5 + i);
           return (
-            <div key={name} style={{ padding: "28px 18px", borderRadius: 24, backgroundColor: C.surface, border: `2px solid ${C.gold}`, textAlign: "center", opacity: p, transform: `scale(${(0.75 + 0.25 * p) * pulse})` }}>
-              <svg width="64" height="26" viewBox="0 0 64 26" style={{ display: "block", margin: "0 auto 6px" }}>
-                <path d="M2 20 L16 8 L28 22 L42 4 L54 16 L62 6" fill="none" stroke={C.red} strokeWidth="3.5" strokeLinecap="round" />
+            <div key={name} style={{ padding: "26px 18px", borderRadius: 24, backgroundColor: C.surface, border: `2px solid ${C.gold}`, textAlign: "center", opacity: p, transform: `scale(${(0.75 + 0.25 * p) * pulse})` }}>
+              <svg width="68" height="26" viewBox="0 0 68 26" style={{ display: "block", margin: "0 auto 6px" }}>
+                <path d="M2 20 L18 7 L30 22 L44 3 L56 16 L66 5" fill="none" stroke={C.red} strokeWidth="3.5" strokeLinecap="round" />
               </svg>
-              <div style={{ ...ts(HF, 50, 800, C.goldBright) }}>{name}</div>
+              <div style={{ ...ts(HF, 48, 800, C.goldBright) }}>{name}</div>
             </div>
           );
         })}
@@ -322,11 +379,11 @@ export const V_NewsGrid: React.FC = () => {
 };
 
 export const V_GampangStamp: React.FC = () => (
-  <CutStage enter="punch" shakeAt={2}>
+  <CutStage enter="punch" shakeAt={2} accent={C.red}>
     <div style={{ textAlign: "center" }}>
-      <svg width="420" height="160" viewBox="0 0 420 160" style={{ transform: "rotate(-6deg)" }}>
-        <rect x="12" y="16" width="396" height="128" rx="22" fill="rgba(239,107,107,0.16)" stroke={C.red} strokeWidth="6" strokeDasharray="16 8" />
-        <text x="210" y="98" textAnchor="middle" fill={C.red} fontFamily={HF} fontSize="54" fontWeight="800">&quot;GAMPANG!&quot;?</text>
+      <svg width="440" height="164" viewBox="0 0 440 164" style={{ transform: "rotate(-6deg)" }}>
+        <rect x="12" y="16" width="416" height="132" rx="22" fill="rgba(239,107,107,0.18)" stroke={C.red} strokeWidth="6" strokeDasharray="16 8" />
+        <text x="220" y="100" textAnchor="middle" fill={C.red} fontFamily={HF} fontSize="54" fontWeight="800">&quot;GAMPANG!&quot;?</text>
       </svg>
     </div>
   </CutStage>
@@ -337,14 +394,30 @@ export const V_SpreadWiden: React.FC = () => {
   const jaw = ei(f, 0, 75, 16, 118);
   const pts = Math.round(ei(f, 0, 75, 12, 168));
   return (
-    <CutStage enter="right" shakeAt={30}>
+    <CutStage enter="right" shakeAt={25} accent={C.red}>
       <div style={{ width: "100%", textAlign: "center" }}>
-        <svg width="660" height="320" viewBox="0 0 660 320" style={{ display: "block", margin: "0 auto" }}>
-          <rect x="20" y="20" width="620" height="280" rx="26" fill={C.surface} stroke="rgba(239,107,107,0.5)" strokeWidth="2" />
-          <line x1="40" y1={160 - jaw} x2="620" y2={160 - jaw} stroke={C.green} strokeWidth="4" />
-          <line x1="40" y1={160 + jaw} x2="620" y2={160 + jaw} stroke={C.red} strokeWidth="4" />
-          <rect x="40" y={160 - jaw} width="580" height={jaw * 2} fill="rgba(239,107,107,0.18)" />
-          <text x="330" y="176" textAnchor="middle" fill={C.text} fontFamily={HF} fontSize="48" fontWeight="800">SPREAD {pts} PTS</text>
+        <svg width="680" height="310" viewBox="0 0 680 310" style={{ display: "block", margin: "0 auto" }}>
+          <rect x="18" y="18" width="644" height="274" rx="26" fill={C.surface} stroke="rgba(239,107,107,0.55)" strokeWidth="2.5" />
+          <line x1="38" y1={155 - jaw} x2="642" y2={155 - jaw} stroke={C.green} strokeWidth="4" />
+          <line x1="38" y1={155 + jaw} x2="642" y2={155 + jaw} stroke={C.red} strokeWidth="4" />
+          <rect x="38" y={155 - jaw} width="604" height={jaw * 2} fill="rgba(239,107,107,0.2)" />
+          <text x="340" y="172" textAnchor="middle" fill={C.text} fontFamily={HF} fontSize="48" fontWeight="800">SPREAD {pts} PTS</text>
+        </svg>
+      </div>
+    </CutStage>
+  );
+};
+
+export const V_SlippageMeter: React.FC = () => {
+  const f = useCurrentFrame();
+  const ms = Math.round(ei(f, 0, 65, 90, 980));
+  return (
+    <CutStage enter="left" shakeAt={12} accent={C.amber}>
+      <div style={{ width: "100%", textAlign: "center" }}>
+        <svg width="660" height="260" viewBox="0 0 660 260" style={{ display: "block", margin: "0 auto" }}>
+          <rect x="18" y="18" width="624" height="224" rx="26" fill={C.surface} stroke={C.amber} strokeWidth="3" />
+          <text x="330" y="102" textAnchor="middle" fill={C.amber} fontFamily={HF} fontSize="34" fontWeight="800">SLIPPAGE GILA-GILAAN</text>
+          <text x="330" y="190" textAnchor="middle" fill={C.text} fontFamily={HF} fontSize="78" fontWeight="800">+{ms} ms</text>
         </svg>
       </div>
     </CutStage>
@@ -353,35 +426,33 @@ export const V_SpreadWiden: React.FC = () => {
 
 export const V_CandleWhip: React.FC = () => {
   const f = useCurrentFrame();
-  const prog = ei(f, 0, 125, 0, 100);
   const candles = [
-    [60, 160, 110, C.green],
-    [130, 120, 240, C.red],
-    [200, 230, 45, C.green],
-    [270, 55, 285, C.red],
-    [340, 270, 70, C.green],
-    [410, 80, 260, C.red],
-    [480, 245, 115, C.green],
-    [550, 120, 230, C.red],
+    [65, 160, 110, C.green],
+    [138, 120, 245, C.red],
+    [211, 235, 42, C.green],
+    [284, 52, 290, C.red],
+    [357, 272, 68, C.green],
+    [430, 78, 262, C.red],
+    [503, 248, 112, C.green],
+    [576, 118, 235, C.red],
   ] as const;
 
   return (
-    <CutStage enter="punch" shakeAt={20}>
+    <CutStage enter="punch" shakeAt={16} accent={C.red}>
       <div style={{ width: "100%" }}>
-        <svg width="660" height="360" viewBox="0 0 660 360" style={{ display: "block", margin: "0 auto" }}>
-          <rect x="16" y="16" width="628" height="328" rx="26" fill={C.surface} stroke="rgba(239,107,107,0.5)" strokeWidth="2" />
+        <svg width="680" height="340" viewBox="0 0 680 340" style={{ display: "block", margin: "0 auto" }}>
+          <rect x="16" y="16" width="648" height="308" rx="26" fill={C.surface} stroke="rgba(239,107,107,0.55)" strokeWidth="2.5" />
           {candles.map(([x, y1, y2, col], i) => {
-            const show = ei(f, i * 12, i * 12 + 18, 0, 1);
+            const show = ei(f, i * 7, i * 7 + 14, 0, 1);
             return (
               <g key={i} opacity={show}>
-                <line x1={x} y1={Math.min(y1, y2) - 24} x2={x} y2={Math.max(y1, y2) + 24} stroke={col} strokeWidth="4" />
-                <rect x={x - 16} y={Math.min(y1, y2)} width="32" height={Math.max(18, Math.abs(y2 - y1))} rx="4" fill={col} />
+                <line x1={x} y1={Math.min(y1, y2) - 22} x2={x} y2={Math.max(y1, y2) + 22} stroke={col} strokeWidth="4" />
+                <rect x={x - 17} y={Math.min(y1, y2)} width="34" height={Math.max(18, Math.abs(y2 - y1))} rx="4" fill={col} />
               </g>
             );
           })}
-          <line x1="30" y1="215" x2="630" y2="125" stroke={C.goldBright} strokeWidth="4" strokeDasharray="10 8" />
-          <text x="615" y="114" textAnchor="end" fill={C.goldBright} fontFamily={BF} fontSize="20" fontWeight="800">SLIPPAGE GAP</text>
-          <path d="M50 170 L270 60 L340 275 L480 120 L620 220" fill="none" stroke={C.gold} strokeWidth="3" opacity={prog / 100} />
+          <line x1="30" y1="210" x2="650" y2="120" stroke={C.goldBright} strokeWidth="4" strokeDasharray="10 8" />
+          <text x="634" y="108" textAnchor="end" fill={C.goldBright} fontFamily={BF} fontSize="20" fontWeight="800">CANDLE WHIPSAW</text>
         </svg>
       </div>
     </CutStage>
@@ -393,28 +464,28 @@ export const V_LotGede: React.FC = () => {
   const angle = ei(f, 0, 70, -8, 22);
   const lot = ei(f, 0, 70, 0.5, 10.0).toFixed(1);
   return (
-    <CutStage enter="left">
+    <CutStage enter="left" accent={C.amber}>
       <div style={{ width: "100%", textAlign: "center" }}>
-        <svg width="560" height="240" viewBox="0 0 560 240" style={{ display: "block", margin: "0 auto" }}>
-          <line x1="70" y1="195" x2="490" y2="195" stroke="rgba(255,255,255,0.22)" strokeWidth="6" strokeLinecap="round" />
-          <polygon points="280,115 250,195 310,195" fill={C.gold} />
-          <g transform={`rotate(${angle} 280 115)`}>
-            <line x1="65" y1="115" x2="495" y2="115" stroke={C.goldBright} strokeWidth="8" strokeLinecap="round" />
-            <circle cx="495" cy="145" r="28" fill={C.red} />
+        <svg width="580" height="230" viewBox="0 0 580 230" style={{ display: "block", margin: "0 auto" }}>
+          <line x1="70" y1="190" x2="510" y2="190" stroke="rgba(255,255,255,0.22)" strokeWidth="6" strokeLinecap="round" />
+          <polygon points="290,112 260,190 320,190" fill={C.gold} />
+          <g transform={`rotate(${angle} 290 112)`}>
+            <line x1="65" y1="112" x2="515" y2="112" stroke={C.goldBright} strokeWidth="8" strokeLinecap="round" />
+            <circle cx="515" cy="142" r="28" fill={C.red} />
           </g>
         </svg>
-        <div style={{ ...ts(HF, 76, 800, C.text) }}>{lot} LOT</div>
+        <div style={{ ...ts(HF, 74, 800, C.text) }}>{lot} LOT</div>
       </div>
     </CutStage>
   );
 };
 
 export const V_Bahaya: React.FC = () => (
-  <CutStage enter="punch" shakeAt={0}>
+  <CutStage enter="punch" shakeAt={0} accent={C.red}>
     <div style={{ width: "100%", textAlign: "center" }}>
-      <svg width="520" height="220" viewBox="0 0 520 220" style={{ display: "block", margin: "0 auto" }}>
-        <polygon points="260,18 480,198 40,198" fill="rgba(239,107,107,0.18)" stroke={C.red} strokeWidth="6" />
-        <text x="260" y="168" textAnchor="middle" fill={C.text} fontFamily={HF} fontSize="54" fontWeight="800">BAHAYA</text>
+      <svg width="540" height="220" viewBox="0 0 540 220" style={{ display: "block", margin: "0 auto" }}>
+        <polygon points="270,16 500,198 40,198" fill="rgba(239,107,107,0.2)" stroke={C.red} strokeWidth="6" />
+        <text x="270" y="168" textAnchor="middle" fill={C.text} fontFamily={HF} fontSize="54" fontWeight="800">BAHAYA</text>
       </svg>
       <div style={{ ...ts(BF, 24, 800, C.red, { marginTop: 10, letterSpacing: 2 }) }}>MARGIN CALL / STOP OUT</div>
     </div>
@@ -423,19 +494,19 @@ export const V_Bahaya: React.FC = () => (
 
 export const V_BlueRed: React.FC = () => {
   const f = useCurrentFrame();
-  const flow = (f * 12) % 60;
+  const flow = (f * 14) % 60;
   return (
-    <CutStage enter="up">
+    <CutStage enter="up" accent={C.amber}>
       <div style={{ width: "100%", textAlign: "center" }}>
-        <svg width="660" height="320" viewBox="0 0 660 320" style={{ display: "block", margin: "0 auto" }}>
-          <rect x="40" y="30" width="230" height="105" rx="22" fill="rgba(96,165,250,0.18)" stroke={C.blue} strokeWidth="3" />
-          <text x="155" y="94" textAnchor="middle" fill={C.blue} fontFamily={HF} fontSize="38" fontWeight="800">BIRU</text>
-          <rect x="390" y="30" width="230" height="105" rx="22" fill="rgba(239,107,107,0.18)" stroke={C.red} strokeWidth="3" />
-          <text x="505" y="94" textAnchor="middle" fill={C.red} fontFamily={HF} fontSize="38" fontWeight="800">MERAH</text>
-          <path d="M155 135 L155 215 L330 215 L330 265" fill="none" stroke={C.gold} strokeWidth="10" strokeDasharray="16 14" strokeDashoffset={-flow} />
-          <path d="M505 135 L505 215 L330 215" fill="none" stroke={C.gold} strokeWidth="10" strokeDasharray="16 14" strokeDashoffset={-flow} />
-          <rect x="190" y="255" width="280" height="52" rx="16" fill={C.gold} />
-          <text x="330" y="290" textAnchor="middle" fill="#07080C" fontFamily={HF} fontSize="24" fontWeight="800">REBATE IB MASUK</text>
+        <svg width="680" height="310" viewBox="0 0 680 310" style={{ display: "block", margin: "0 auto" }}>
+          <rect x="38" y="28" width="240" height="105" rx="22" fill="rgba(96,165,250,0.18)" stroke={C.blue} strokeWidth="3" />
+          <text x="158" y="92" textAnchor="middle" fill={C.blue} fontFamily={HF} fontSize="38" fontWeight="800">BIRU</text>
+          <rect x="402" y="28" width="240" height="105" rx="22" fill="rgba(239,107,107,0.18)" stroke={C.red} strokeWidth="3" />
+          <text x="522" y="92" textAnchor="middle" fill={C.red} fontFamily={HF} fontSize="38" fontWeight="800">MERAH</text>
+          <path d="M158 133 L158 212 L340 212 L340 258" fill="none" stroke={C.gold} strokeWidth="10" strokeDasharray="16 14" strokeDashoffset={-flow} />
+          <path d="M522 133 L522 212 L340 212" fill="none" stroke={C.gold} strokeWidth="10" strokeDasharray="16 14" strokeDashoffset={-flow} />
+          <rect x="195" y="250" width="290" height="52" rx="16" fill={C.gold} />
+          <text x="340" y="285" textAnchor="middle" fill="#07080C" fontFamily={HF} fontSize="24" fontWeight="800">REBATE IB MASUK</text>
         </svg>
       </div>
     </CutStage>
@@ -447,12 +518,12 @@ export const V_RebateFlow: React.FC = () => {
   const rebate = Math.round(ei(f, 0, 118, 320, 5840));
   const fill = ei(f, 0, 118, 12, 92);
   return (
-    <CutStage enter="right">
+    <CutStage enter="right" accent={C.gold}>
       <div style={{ width: "100%", textAlign: "center" }}>
-        <svg width="560" height="240" viewBox="0 0 560 240" style={{ display: "block", margin: "0 auto 10px" }}>
-          <rect x="150" y="24" width="260" height="192" rx="26" fill={C.surface} stroke={C.gold} strokeWidth="4" />
-          <rect x="160" y={206 - fill * 1.65} width="240" height={fill * 1.65} rx="18" fill="rgba(212,175,55,0.28)" />
-          <text x="280" y="132" textAnchor="middle" fill={C.goldBright} fontFamily={HF} fontSize="54" fontWeight="800">+${rebate}</text>
+        <svg width="580" height="235" viewBox="0 0 580 235" style={{ display: "block", margin: "0 auto 10px" }}>
+          <rect x="155" y="22" width="270" height="190" rx="26" fill={C.surface} stroke={C.gold} strokeWidth="4" />
+          <rect x="165" y={202 - fill * 1.65} width="250" height={fill * 1.65} rx="18" fill="rgba(212,175,55,0.28)" />
+          <text x="290" y="130" textAnchor="middle" fill={C.goldBright} fontFamily={HF} fontSize="54" fontWeight="800">+${rebate}</text>
         </svg>
         <div style={ts(BF, 22, 800, C.green)}>TANGKI KOMISI TERISI TERUS</div>
       </div>
@@ -462,10 +533,10 @@ export const V_RebateFlow: React.FC = () => {
 
 export const V_Overtrade: React.FC = () => {
   const f = useCurrentFrame();
-  const rot = f * 8;
+  const rot = f * 9;
   const count = Math.round(ei(f, 0, 56, 3, 29));
   return (
-    <CutStage enter="left">
+    <CutStage enter="left" accent={C.red}>
       <div style={{ width: "100%", textAlign: "center" }}>
         <svg width="240" height="240" viewBox="0 0 240 240" style={{ display: "block", margin: "0 auto 8px" }}>
           <circle cx="120" cy="120" r="88" fill="none" stroke={C.red} strokeWidth="10" strokeDasharray="110 38" transform={`rotate(${rot} 120 120)`} />
@@ -481,12 +552,12 @@ export const V_KomisiTebal: React.FC = () => {
   const f = useCurrentFrame();
   const h = ei(f, 0, 62, 40, 210);
   return (
-    <CutStage enter="up">
+    <CutStage enter="up" accent={C.gold}>
       <div style={{ width: "100%", textAlign: "center" }}>
-        <svg width="560" height="250" viewBox="0 0 560 250" style={{ display: "block", margin: "0 auto" }}>
+        <svg width="580" height="245" viewBox="0 0 580 245" style={{ display: "block", margin: "0 auto" }}>
           {[0, 1, 2, 3, 4].map((i) => {
-            const bh = Math.min(220, 35 + i * 38 * (h / 210));
-            return <rect key={i} x={70 + i * 92} y={235 - bh} width="64" height={bh} rx="12" fill={i === 4 ? C.goldBright : C.gold} opacity={0.45 + i * 0.14} />;
+            const bh = Math.min(215, 35 + i * 38 * (h / 210));
+            return <rect key={i} x={75 + i * 94} y={230 - bh} width="66" height={bh} rx="12" fill={i === 4 ? C.goldBright : C.gold} opacity={0.45 + i * 0.14} />;
           })}
         </svg>
         <div style={{ ...ts(HF, 38, 800, C.goldBright, { marginTop: 8 }), ...GOLD_TEXT }}>KOMISI MAKIN TEBAL</div>
@@ -496,11 +567,11 @@ export const V_KomisiTebal: React.FC = () => {
 };
 
 export const V_WarningExtrem: React.FC = () => (
-  <CutStage enter="punch" shakeAt={8}>
+  <CutStage enter="punch" shakeAt={8} accent={C.red}>
     <div style={{ width: "100%", textAlign: "center" }}>
-      <svg width="620" height="210" viewBox="0 0 620 210" style={{ display: "block", margin: "0 auto" }}>
-        <rect x="20" y="20" width="580" height="170" rx="26" fill="rgba(239,107,107,0.14)" stroke={C.red} strokeWidth="4" />
-        <path d="M50 105 L140 105 L175 45 L215 165 L255 55 L295 150 L335 105 L570 105" fill="none" stroke={C.amber} strokeWidth="6" strokeLinecap="round" />
+      <svg width="640" height="210" viewBox="0 0 640 210" style={{ display: "block", margin: "0 auto" }}>
+        <rect x="18" y="18" width="604" height="174" rx="26" fill="rgba(239,107,107,0.15)" stroke={C.red} strokeWidth="4" />
+        <path d="M48 105 L145 105 L182 42 L224 168 L266 52 L308 154 L350 105 L592 105" fill="none" stroke={C.amber} strokeWidth="6" strokeLinecap="round" />
       </svg>
       <div style={{ ...ts(HF, 38, 800, C.text, { marginTop: 14 }) }}>VOLATILITAS EKSTREM</div>
     </div>
@@ -508,7 +579,7 @@ export const V_WarningExtrem: React.FC = () => (
 );
 
 export const V_NotRamean: React.FC = () => (
-  <CutStage enter="left">
+  <CutStage enter="left" accent={C.red}>
     <div style={{ width: "100%", textAlign: "center" }}>
       <svg width="240" height="240" viewBox="0 0 240 240" style={{ display: "block", margin: "0 auto 10px" }}>
         <circle cx="120" cy="120" r="94" fill="rgba(239,107,107,0.15)" stroke={C.red} strokeWidth="8" />
@@ -521,7 +592,7 @@ export const V_NotRamean: React.FC = () => (
 );
 
 export const V_RuleControl: React.FC = () => (
-  <CutStage enter="right">
+  <CutStage enter="right" accent={C.green}>
     <div style={{ width: "100%", textAlign: "center" }}>
       <svg width="240" height="240" viewBox="0 0 240 240" style={{ display: "block", margin: "0 auto 10px" }}>
         <path d="M120 26 L204 64 V128 C204 176 168 208 120 222 C72 208 36 176 36 128 V64 Z" fill="rgba(52,211,153,0.16)" stroke={C.green} strokeWidth="8" />
@@ -533,7 +604,7 @@ export const V_RuleControl: React.FC = () => (
 );
 
 export const V_AetherIntro: React.FC = () => (
-  <CutStage enter="punch">
+  <CutStage enter="punch" accent={C.gold}>
     <div style={{ width: "100%", textAlign: "center", padding: 34, borderRadius: 30, backgroundColor: C.surface, border: `2.5px solid ${C.gold}` }}>
       <div style={{ ...ts(HF, 56, 800, C.goldBright), ...GOLD_TEXT }}>AETHER ENGINE</div>
       <div style={ts(BF, 24, 700, C.text, { marginTop: 12 })}>Bukan jual mimpi profit instan</div>
@@ -542,7 +613,7 @@ export const V_AetherIntro: React.FC = () => (
 );
 
 export const V_FocusOne: React.FC = () => (
-  <CutStage enter="left">
+  <CutStage enter="left" accent={C.gold}>
     <div style={{ width: "100%", padding: 34, borderRadius: 28, backgroundColor: C.surface, border: `2.5px solid ${C.gold}`, ...fx("row", 22) }}>
       <div style={{ ...ts(HF, 54, 800, "#07080C"), padding: "12px 22px", borderRadius: 18, backgroundColor: C.gold }}>01</div>
       <div style={ts(HF, 44, 800, C.text)}>ATURAN JELAS</div>
@@ -551,7 +622,7 @@ export const V_FocusOne: React.FC = () => (
 );
 
 export const V_HardSL: React.FC = () => (
-  <CutStage enter="right">
+  <CutStage enter="right" accent={C.green}>
     <div style={{ width: "100%", ...fx("column", 16, { alignItems: "stretch" }) }}>
       <div style={{ padding: "24px 28px", borderRadius: 24, backgroundColor: C.surface, border: `2.5px solid ${C.green}`, ...ts(HF, 36, 800, C.green) }}>🔒 HARD STOP LOSS</div>
       <div style={{ padding: "24px 28px", borderRadius: 24, backgroundColor: C.surface, border: `2.5px solid ${C.gold}`, ...ts(HF, 36, 800, C.goldBright) }}>🎯 DISIPLIN TANPA EMOSI</div>
@@ -560,27 +631,36 @@ export const V_HardSL: React.FC = () => (
 );
 
 export const V_Disclaimer: React.FC = () => (
-  <CutStage enter="punch" shakeAt={0}>
+  <CutStage enter="punch" shakeAt={0} accent={C.red}>
     <div style={{ width: "100%", padding: 36, borderRadius: 28, backgroundColor: "rgba(239,107,107,0.16)", border: `3px solid ${C.red}`, textAlign: "center" }}>
       <div style={ts(HF, 42, 800, C.red)}>⚠ TRADING BERISIKO TINGGI</div>
     </div>
   </CutStage>
 );
 
+export const V_Realist: React.FC = () => (
+  <CutStage enter="left" accent={C.gold}>
+    <div style={{ width: "100%", padding: 34, borderRadius: 28, backgroundColor: C.surface, border: `2.5px solid ${C.gold}`, textAlign: "center" }}>
+      <div style={ts(BF, 20, 800, C.muted, { letterSpacing: 2 })}>TRANSPARAN</div>
+      <div style={{ ...ts(HF, 46, 800, C.goldBright, { marginTop: 8 }), ...GOLD_TEXT }}>DETAIL REALISTIS</div>
+    </div>
+  </CutStage>
+);
+
 export const V_CtaBio: React.FC = () => {
   const f = useCurrentFrame();
-  const orbit = f * 2.2;
-  const pulse = 1 + Math.sin(f / 6) * 0.03;
+  const orbit = f * 2.5;
+  const pulse = 1 + Math.sin(f / 5) * 0.035;
   return (
-    <CutStage enter="punch">
+    <CutStage enter="punch" accent={C.goldBright}>
       <div style={{ width: "100%", textAlign: "center" }}>
-        <div style={{ position: "relative", width: 290, height: 240, margin: "0 auto 16px" }}>
-          <svg width="290" height="240" viewBox="0 0 290 240" style={ab({ inset: 0 })}>
-            <ellipse cx="145" cy="120" rx="126" ry="96" fill="none" stroke={C.gold} strokeWidth="2.5" strokeDasharray="16 12" opacity="0.55" transform={`rotate(${orbit} 145 120)`} />
+        <div style={{ position: "relative", width: 280, height: 220, margin: "0 auto 14px" }}>
+          <svg width="280" height="220" viewBox="0 0 280 220" style={ab({ inset: 0 })}>
+            <ellipse cx="140" cy="110" rx="122" ry="92" fill="none" stroke={C.gold} strokeWidth="2.5" strokeDasharray="16 12" opacity="0.6" transform={`rotate(${orbit} 140 110)`} />
           </svg>
-          <Img src={staticFile("logo.png")} style={{ width: 290, height: 240, objectFit: "contain", position: "relative", filter: "drop-shadow(0 14px 36px rgba(212,175,55,.45))" }} />
+          <Img src={staticFile("logo.png")} style={{ width: 280, height: 220, objectFit: "contain", position: "relative", filter: "drop-shadow(0 14px 36px rgba(212,175,55,.45))" }} />
         </div>
-        <div style={{ padding: "20px 42px", borderRadius: 999, background: `linear-gradient(135deg,${C.goldBright},${C.gold} 55%,${C.goldDark})`, ...ts(HF, 30, 800, "#07080C"), display: "inline-block", transform: `scale(${pulse})` }}>
+        <div style={{ padding: "18px 40px", borderRadius: 999, background: `linear-gradient(135deg,${C.goldBright},${C.gold} 55%,${C.goldDark})`, ...ts(HF, 29, 800, "#07080C"), display: "inline-block", transform: `scale(${pulse})` }}>
           CEK LINK DI BIO →
         </div>
       </div>

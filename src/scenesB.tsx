@@ -17,7 +17,7 @@ const Big: React.FC<{ s?: number; c?: string; children: React.ReactNode }> = ({ 
   <div style={{ fontFamily: HF, fontWeight: 800, fontSize: s, color: c, lineHeight: 1.05, textAlign: "center", textShadow: `0 0 40px ${c}55` }}>{children}</div>
 );
 const Small: React.FC<{ c?: string; children: React.ReactNode }> = ({ c = C.muted, children }) => (
-  <div style={{ fontFamily: BF, fontWeight: 700, fontSize: 34, color: c, textAlign: "center" }}>{children}</div>
+  <div style={{ fontFamily: BF, fontWeight: 700, fontSize: 44, color: c, textAlign: "center" }}>{children}</div>
 );
 const Stage: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const f = useCurrentFrame();
@@ -73,7 +73,7 @@ export const Spread: React.FC = () => {
         {[-1, 1].map((s) => (
           <g key={s}>
             <line x1="0" x2="820" y1={280 + s * g} y2={280 + s * g} stroke={s < 0 ? C.red : C.blue} strokeWidth="9" />
-            <text x="10" y={280 + s * g - 18} fill={C.text} fontSize="38" fontFamily={BF}>{s < 0 ? "ASK" : "BID"}</text>
+            <text x="10" y={280 + s * g - 18} fill={C.text} fontSize="46" fontFamily={BF}>{s < 0 ? "ASK" : "BID"}</text>
           </g>
         ))}
         <rect x="0" y={280 - g} width="820" height={g * 2} fill={C.red} opacity="0.14" />
@@ -155,8 +155,8 @@ export const Rebate: React.FC = () => {
           return <div key={i} style={{ position: "absolute", left: 340 + Math.sin(i * 2.1) * 180 * (1 - t), top: t * 270, width: 70, height: 70, borderRadius: 35, background: C.gold, color: C.bg, fontFamily: HF, fontWeight: 800, fontSize: 44, textAlign: "center", lineHeight: "70px" }}>$</div>;
         })}
       </div>
-      <Box c={C.gold}><Small>KANTONG IB</Small><Big s={90} c={C.goldBright}>REBATE JALAN</Big></Box>
-      <Small>Biru atau merah, per lot tetap dihitung</Small>
+      <div style={{ opacity: f >= 95 ? 1 : 0 }}><Box c={C.gold}><Small>KANTONG IB</Small><Big s={90} c={C.goldBright}>REBATE JALAN</Big></Box></div>
+      <Small>{f >= 95 ? "Biru atau merah, per lot tetap dihitung" : " "}</Small>
     </Stage>
   );
 };
@@ -193,6 +193,15 @@ export const Checklist: React.FC<{ title: string; items: [string, number][]; cha
   return (
     <Stage>
       <Big s={80} c={C.green}>{title}</Big>
+      {!chart && f < 82 && (
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 18, width: 820 }}>
+          {Array.from({ length: 24 }).map((_, i) => (
+            <div key={i} style={{ width: 118, fontSize: 80, textAlign: "center", opacity: f >= i * 2 ? 1 : 0, transform: `translate(${Math.sin(f * 0.9 + i) * 9}px, ${Math.cos(f * 0.7 + i * 2) * 9}px)` }}>
+              {["😱", "🤑", "🔥", "📈"][i % 4]}
+            </div>
+          ))}
+        </div>
+      )}
       {items.map(([t, d]) => (
         <Pop key={t} d={d}><Box c={C.green}><Big s={50}>✓ {t}</Big></Box></Pop>
       ))}
@@ -211,7 +220,6 @@ export const Checklist: React.FC<{ title: string; items: [string, number][]; cha
 export const Brand: React.FC = () => (
   <Stage>
     <Pop><Img src={staticFile("logo.png")} style={{ width: 460, height: 360, objectFit: "contain" }} /></Pop>
-    <Big s={88} c={C.goldBright}>AETHER ENGINE</Big>
     <Pop d={40}><Box c={C.gold}><Big s={48}>Nggak jual mimpi<br />profit instan</Big></Box></Pop>
   </Stage>
 );

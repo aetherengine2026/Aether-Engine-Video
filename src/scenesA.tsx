@@ -172,7 +172,7 @@ export const HudBar: React.FC = () => {
     <div style={ab({ top: 112, left: 84, right: 150 })}>
       <div
         style={{
-          height: 58,
+          height: 80,
           borderRadius: 18,
           backgroundColor: "rgba(11,13,18,0.92)",
           border: `1.5px solid ${col}55`,
@@ -182,10 +182,10 @@ export const HudBar: React.FC = () => {
       >
         <div style={fx("row", 8)}>
           <span style={{ width: 9, height: 9, borderRadius: "50%", backgroundColor: col }} />
-          <span style={ts(HF, 20, 800, C.text)}>XAUUSD</span>
+          <span style={ts(HF, 30, 800, C.text)}>XAUUSD</span>
         </div>
-        <span style={ts(BF, 17, 800, col, { letterSpacing: 1.4 })}>{label}</span>
-        <span style={ts(BF, 17, 600, C.muted)}>{fmt(sec)}/{fmt(tot)}</span>
+        <span style={ts(BF, 26, 800, col, { letterSpacing: 1 })}>{label}</span>
+        <span style={ts(BF, 26, 600, C.muted)}>{fmt(sec)}/{fmt(tot)}</span>
       </div>
     </div>
   );

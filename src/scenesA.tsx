@@ -7,28 +7,32 @@ export const { fontFamily: HF } = loadM("normal", { weights: ["600", "700", "800
 export const { fontFamily: BF } = loadI("normal", { weights: ["400", "600", "700", "800"], subsets: ["latin"] });
 
 export const C = {
-  bg: "#0B0B0D",
-  card: "rgba(22, 20, 18, 0.94)",
-  cardSoft: "rgba(15, 14, 13, 0.90)",
+  bg: "#07080C",
+  surface: "rgba(17,20,28,0.90)",
   gold: "#D4AF37",
   goldBright: "#F3DA82",
-  goldDim: "rgba(212, 175, 55, 0.36)",
+  goldDark: "#9D7B1D",
   text: "#F5F5F7",
-  muted: "#A6A39B",
+  muted: "#A1A7B5",
   red: "#EF6B6B",
-  redSoft: "rgba(239, 107, 107, 0.14)",
-  redBd: "rgba(239, 107, 107, 0.55)",
-  green: "#34D399",
   amber: "#F0A84B",
+  green: "#34D399",
+  blue: "#60A5FA",
 };
 
 export const CL = { extrapolateLeft: "clamp" as const, extrapolateRight: "clamp" as const };
+export const GOLD_TEXT: React.CSSProperties = {
+  backgroundImage: `linear-gradient(135deg,${C.goldBright},${C.gold} 52%,${C.goldDark})`,
+  WebkitBackgroundClip: "text",
+  WebkitTextFillColor: "transparent",
+  color: C.gold,
+};
 
-const sp = (f: number, fps: number, d = 0, dg = 18, sf = 280) =>
-  spring({ frame: Math.max(0, f - d), fps, config: { damping: dg, stiffness: sf, mass: 0.85 } });
+const sp = (f: number, fps: number, d = 0, dg = 15, sf = 390) =>
+  spring({ frame: Math.max(0, f - d), fps, config: { damping: dg, stiffness: sf, mass: 0.68 } });
 
 const ei = (f: number, a: number, b: number, from = 0, to = 1) =>
-  interpolate(f, [a, b], [from, to], { ...CL, easing: Easing.bezier(0.22, 1, 0.36, 1) });
+  interpolate(f, [a, b], [from, to], { ...CL, easing: Easing.bezier(0.16, 1, 0.3, 1) });
 
 const ab = (x: React.CSSProperties): React.CSSProperties => ({ position: "absolute", ...x });
 const fx = (dir: "row" | "column", gap = 0, extra?: React.CSSProperties): React.CSSProperties =>
@@ -61,80 +65,133 @@ export const SRT_CUES: readonly (readonly [number, number, string])[] = [
   [1856, 1886, "cek link di bio."],
 ];
 
-// Background seragam ala video_1: obsidian hangat + grid tipis + glow atas
-export const FeedBg: React.FC = () => {
+const CutStage: React.FC<{
+  children: React.ReactNode;
+  enter?: "left" | "right" | "up" | "punch";
+  shakeAt?: number;
+}> = ({ children, enter = "punch", shakeAt }) => {
   const f = useCurrentFrame();
-  const isRisk = f >= 330 && f < 1256;
-  const glow = isRisk ? "rgba(239,107,107,0.11)" : "rgba(212,175,55,0.11)";
+  const { fps, durationInFrames: D } = useVideoConfig();
+  const p = sp(f, fps, 0, 14, 440);
+  const out = ei(f, Math.max(1, D - 3), D, 1, 0);
+  const flash = ei(f, 0, 4, 0.22, 0);
+
+  const skew =
+    enter === "left" ? (1 - p) * -7 :
+    enter === "right" ? (1 - p) * 7 :
+    enter === "up" ? (1 - p) * -4 : 0;
+  const tx = enter === "left" ? (1 - p) * 90 : enter === "right" ? (1 - p) * -90 : 0;
+  const ty = enter === "up" ? (1 - p) * 60 : 0;
+  const sc = enter === "punch" ? 1.14 - 0.14 * p : 0.94 + 0.06 * p;
+  const sh =
+    shakeAt !== undefined && f >= shakeAt && f <= shakeAt + 10
+      ? Math.sin(f * 4.1) * (11 - (f - shakeAt))
+      : 0;
+
   return (
-    <AbsoluteFill style={{ backgroundColor: C.bg, overflow: "hidden" }}>
+    <AbsoluteFill style={{ opacity: out, overflow: "hidden" }}>
       <div
-        style={ab({
-          inset: 0,
-          backgroundImage:
-            "linear-gradient(rgba(212,175,55,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(212,175,55,.045) 1px,transparent 1px)",
-          backgroundSize: "76px 76px",
-          transform: `translate3d(${-(f * 0.6) % 76}px, 0, 0)`,
-        })}
-      />
-      <div
-        style={ab({
-          width: 960,
-          height: 620,
-          borderRadius: "50%",
-          top: 190,
-          left: 60,
-          background: `radial-gradient(circle, ${glow}, transparent 72%)`,
-        })}
-      />
+        style={{
+          width: "100%",
+          height: "100%",
+          transform: `translate3d(${tx + sh}px, ${ty}px, 0) skewX(${skew}deg) scale(${sc})`,
+          transformOrigin: "center center",
+        }}
+      >
+        <AbsoluteFill style={fx("column", 0, { padding: "210px 150px 475px 84px", justifyContent: "center" })}>
+          {children}
+        </AbsoluteFill>
+      </div>
+      {flash > 0.01 && (
+        <div
+          style={ab({
+            inset: 0,
+            background: "radial-gradient(circle, rgba(243,218,130,0.20), transparent 68%)",
+            opacity: flash,
+            pointerEvents: "none",
+          })}
+        />
+      )}
     </AbsoluteFill>
   );
 };
 
-// Top HUD persis gaya video_1
-export const FeedHud: React.FC = () => {
+export const KineticBg: React.FC = () => {
+  const f = useCurrentFrame();
+  const { durationInFrames: D } = useVideoConfig();
+  const danger = (f >= 330 && f < 706) || (f >= 968 && f < 1237);
+  const accent = danger ? C.red : C.gold;
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: C.bg, overflow: "hidden" }}>
+      <div
+        style={ab({
+          inset: -120,
+          backgroundImage:
+            "linear-gradient(rgba(212,175,55,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(212,175,55,.05) 1px,transparent 1px)",
+          backgroundSize: "96px 96px",
+          transform: `translate3d(${-(f * 2.4) % 96}px, ${Math.sin(f / 22) * 24}px, 0)`,
+        })}
+      />
+      <div
+        style={ab({
+          inset: 0,
+          background: danger
+            ? "radial-gradient(circle at 48% 45%, rgba(239,107,107,0.16), rgba(7,8,12,0.88) 72%)"
+            : "radial-gradient(circle at 48% 45%, rgba(212,175,55,0.15), rgba(7,8,12,0.88) 72%)",
+        })}
+      />
+      <div style={ab({ top: 0, left: 0, right: 0, height: 8, backgroundColor: "rgba(255,255,255,.08)" })}>
+        <div
+          style={{
+            height: "100%",
+            width: `${interpolate(f, [0, D], [0, 100], CL)}%`,
+            background: `linear-gradient(90deg,${C.goldDark},${C.gold},${C.goldBright})`,
+          }}
+        />
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+export const HudBar: React.FC = () => {
   const f = useCurrentFrame();
   const { fps, durationInFrames: D } = useVideoConfig();
   const sec = Math.min(63, Math.floor(f / fps));
   const tot = Math.floor(D / fps);
   const fmt = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 
-  const [seg, mode, tag, col] =
-    f < 330 ? [0, "NEWS", "REALITA", C.gold] :
-    f < 732 ? [1, "SPIKE", "RISIKO", C.red] :
-    f < 1107 ? [2, "REBATE", "KOMISI IB", C.amber] :
-    f < 1450 ? [3, "DISIPLIN", "ATURAN", C.gold] : [4, "AETHER", "SISTEM", C.goldBright];
+  const [label, col] =
+    f < 330 ? ["HOOK • NEWS", C.gold] :
+    f < 706 ? ["DANGER • SPIKE", C.red] :
+    f < 1094 ? ["REBATE • IB", C.amber] :
+    f < 1434 ? ["WARNING • RISK", C.red] :
+    f < 1717 ? ["AETHER ENGINE", C.green] : ["LINK BIO", C.goldBright];
 
   return (
-    <div style={ab({ top: 64, left: 44, right: 44, ...fx("row", 0, { justifyContent: "space-between" }) })}>
-      <div style={fx("row", 10)}>
-        <span style={{ width: 10, height: 10, borderRadius: "50%", backgroundColor: col }} />
-        <span style={ts(HF, 22, 800, C.text)}>XAUUSD</span>
-        <span style={ts(BF, 18, 600, C.muted)}>• {mode}</span>
-      </div>
-      <div style={fx("row", 7)}>
-        {[0, 1, 2, 3, 4].map((i) => (
-          <div
-            key={i}
-            style={{
-              width: i === seg ? 44 : 18,
-              height: 6,
-              borderRadius: 99,
-              backgroundColor: i <= seg ? col : "rgba(255,255,255,0.16)",
-            }}
-          />
-        ))}
-      </div>
-      <div style={fx("row", 10)}>
-        <span style={ts(BF, 18, 800, col)}>{tag}</span>
-        <span style={ts(BF, 18, 600, C.muted)}>{fmt(sec)}/{fmt(tot)}</span>
+    <div style={ab({ top: 112, left: 84, right: 150 })}>
+      <div
+        style={{
+          height: 58,
+          borderRadius: 18,
+          backgroundColor: "rgba(11,13,18,0.92)",
+          border: `1.5px solid ${col}55`,
+          padding: "0 20px",
+          ...fx("row", 0, { justifyContent: "space-between" }),
+        }}
+      >
+        <div style={fx("row", 8)}>
+          <span style={{ width: 9, height: 9, borderRadius: "50%", backgroundColor: col }} />
+          <span style={ts(HF, 20, 800, C.text)}>XAUUSD</span>
+        </div>
+        <span style={ts(BF, 17, 800, col, { letterSpacing: 1.4 })}>{label}</span>
+        <span style={ts(BF, 17, 600, C.muted)}>{fmt(sec)}/{fmt(tot)}</span>
       </div>
     </div>
   );
 };
 
-// Caption pill word-by-word highlight ala video_1
-export const FeedCaption: React.FC = () => {
+export const SyncCaption: React.FC = () => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const hit = SRT_CUES.find(([a, b]) => f >= a && f <= b + 5);
@@ -143,35 +200,17 @@ export const FeedCaption: React.FC = () => {
   const words = text.split(/\s+/).filter(Boolean);
   const step = Math.max(1, (b - a) / words.length);
   const active = Math.min(words.length - 1, Math.max(0, Math.floor((f - a) / step)));
-  const pop = sp(f, fps, a, 18, 360);
+  const p = sp(f, fps, a, 16, 420);
 
   return (
-    <div
-      style={ab({
-        bottom: 245,
-        left: 56,
-        right: 56,
-        display: "flex",
-        justifyContent: "center",
-        opacity: Math.min(1, pop * 1.4),
-        transform: `translate3d(0, ${(1 - pop) * 12}px, 0)`,
-      })}
-    >
-      <div
-        style={{
-          padding: "14px 24px",
-          borderRadius: 18,
-          backgroundColor: "rgba(10, 10, 12, 0.94)",
-          border: "1px solid rgba(255,255,255,0.12)",
-          ...fx("row", 8, { flexWrap: "wrap", justifyContent: "center", maxWidth: 920 }),
-        }}
-      >
+    <div style={ab({ bottom: 365, left: 84, right: 150, display: "flex", justifyContent: "center", opacity: Math.min(1, p * 1.4), transform: `translate3d(0,${(1 - p) * 14}px,0)` })}>
+      <div style={{ padding: "14px 24px", borderRadius: 18, backgroundColor: "rgba(7,8,12,0.95)", border: "1.5px solid rgba(212,175,55,0.45)", ...fx("row", 8, { flexWrap: "wrap", justifyContent: "center", maxWidth: 840 }) }}>
         {words.map((w, i) => {
           const isCur = i === active;
           return (
             <span
               key={`${a}-${i}`}
-              style={ts(HF, 30, 800, isCur ? "#101114" : C.text, {
+              style={ts(HF, 29, 800, isCur ? "#07080C" : C.text, {
                 padding: isCur ? "2px 9px" : "2px 2px",
                 borderRadius: 8,
                 backgroundColor: isCur ? C.goldBright : "transparent",
@@ -186,256 +225,93 @@ export const FeedCaption: React.FC = () => {
   );
 };
 
-const Pill: React.FC<{ label: string; color?: string }> = ({ label, color = C.gold }) => (
-  <div
-    style={ts(BF, 18, 700, color, {
-      display: "inline-flex",
-      alignItems: "center",
-      gap: 8,
-      padding: "8px 18px",
-      borderRadius: 999,
-      backgroundColor: `${color}18`,
-      border: `1px solid ${color}66`,
-      letterSpacing: 2,
-      marginBottom: 18,
-    })}
-  >
-    <span style={{ width: 7, height: 7, borderRadius: "50%", backgroundColor: color }} />
-    {label}
-  </div>
+const KeyCard: React.FC<{
+  tag: string;
+  title: string;
+  sub?: string;
+  color?: string;
+  enter?: "left" | "right" | "up" | "punch";
+  shakeAt?: number;
+  children?: React.ReactNode;
+}> = ({ tag, title, sub, color = C.goldBright, enter = "punch", shakeAt, children }) => (
+  <CutStage enter={enter} shakeAt={shakeAt}>
+    <div style={{ width: "100%", textAlign: "center", padding: "36px 30px", borderRadius: 30, backgroundColor: C.surface, border: `2.5px solid ${color}` }}>
+      <div style={ts(BF, 18, 800, color, { letterSpacing: 2.2, marginBottom: 10 })}>{tag}</div>
+      {children}
+      <div style={ts(HF, 52, 800, color, { lineHeight: 1.06 })}>{title}</div>
+      {sub && <div style={ts(BF, 23, 700, C.text, { marginTop: 12 })}>{sub}</div>}
+    </div>
+  </CutStage>
 );
 
-const Stage: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <AbsoluteFill style={fx("column", 0, { padding: "155px 52px 395px 52px", justifyContent: "center" })}>
-    {children}
-  </AbsoluteFill>
+// 32 Scene visual nyambung ke kata kunci VO
+export const S01_Jujur: React.FC = () => <KeyCard tag="HOOK" title="JUJUR AJA" sub="Realita di balik teriakan news" enter="punch" />;
+export const S02_BanyakIB: React.FC = () => <KeyCard tag="NARATOR" title="BANYAK IB" sub="Hobi teriak di grup & live" color={C.amber} enter="left" />;
+export const S03_GasNews: React.FC = () => <KeyCard tag="SERUAN" title="GAS NEWS!" sub="Ajakan entry saat rilis data" color={C.red} enter="punch" shakeAt={2} />;
+export const S04_NFP: React.FC = () => <KeyCard tag="DATA #1" title="NFP" sub="Non-Farm Payrolls" enter="up" />;
+export const S05_CPI: React.FC = () => <KeyCard tag="DATA #2" title="CPI" sub="Consumer Price Index" enter="left" />;
+export const S06_PPI: React.FC = () => <KeyCard tag="DATA #3" title="PPI" sub="Producer Price Index" enter="right" />;
+export const S07_FOMC: React.FC = () => <KeyCard tag="DATA #4" title="FOMC" sub="Suku bunga & statement The Fed" color={C.amber} enter="punch" />;
+export const S08_Gampang: React.FC = () => <KeyCard tag="STAMPA" title='"GAMPANG!"?' sub="Kalimat paling menjebak" color={C.red} enter="punch" shakeAt={0} />;
+export const S09_Spread: React.FC = () => {
+  const f = useCurrentFrame();
+  const pts = Math.round(ei(f, 0, 75, 14, 172));
+  return <KeyCard tag="NEWS RILIS" title={`SPREAD ${pts} PTS`} sub="Bid-ask melebar mendadak" color={C.red} enter="right" shakeAt={10} />;
+};
+export const S10_Slippage: React.FC = () => {
+  const f = useCurrentFrame();
+  const ms = Math.round(ei(f, 0, 60, 80, 960));
+  return <KeyCard tag="EKSEKUSI" title={`+${ms} ms`} sub="Slippage gila-gilaan" color={C.amber} enter="left" shakeAt={8} />;
+};
+export const S11_CandleWhip: React.FC = () => (
+  <KeyCard tag="GRAFIK" title="CANDLE WHIP" sub="Naik turun dalam hitungan detik" color={C.red} enter="punch" shakeAt={6}>
+    <svg width="460" height="110" viewBox="0 0 460 110" style={{ display: "block", margin: "0 auto 12px" }}>
+      <path d="M20 75 L90 25 L160 95 L230 15 L300 100 L370 30 L440 70" fill="none" stroke={C.goldBright} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  </KeyCard>
 );
-
-// 1. Hook News (0 - 330)
-export const SceneNewsHook: React.FC = () => {
+export const S12_BuySell: React.FC = () => <KeyCard tag="ASAL KLIK" title="BUY / SELL" sub="Masuk tanpa konfirmasi" color={C.amber} enter="up" />;
+export const S13_LotGede: React.FC = () => {
   const f = useCurrentFrame();
-  const count = Math.min(4, 1 + Math.floor(ei(f, 90, 275, 0, 4)));
-  const tags = ["NFP", "CPI", "PPI", "FOMC"];
-  const bars = [140, 155, 132, 168, 120, 182, 108, 195, 125, 172];
-
-  return (
-    <Stage>
-      <div style={{ width: "100%", textAlign: "center" }}>
-        <Pill label="REALITA IB & NEWS" />
-        <div style={ts(HF, 52, 800, C.text, { lineHeight: 1.12, marginBottom: 26 })}>
-          Banyak IB teriak <span style={{ color: C.goldBright }}>GAS NEWS</span>
-        </div>
-        <div style={{ width: "100%", borderRadius: 28, backgroundColor: C.card, border: `1.5px solid ${C.goldDim}`, padding: 28 }}>
-          <div style={fx("row", 0, { justifyContent: "space-between", marginBottom: 18 })}>
-            <span style={ts(HF, 22, 800, C.text)}>XAUUSD • RILIS</span>
-            <span style={ts(BF, 18, 700, C.goldBright)}>HIGH IMPACT</span>
-          </div>
-          <div style={fx("row", 12, { height: 220, alignItems: "flex-end", justifyContent: "space-between", padding: "0 10px 16px", borderBottom: "1px solid rgba(255,255,255,0.08)" })}>
-            {bars.map((h, i) => {
-              const show = ei(f, i * 18, i * 18 + 20, 0, 1);
-              return (
-                <div
-                  key={i}
-                  style={{
-                    width: 42,
-                    height: h * show,
-                    borderRadius: 6,
-                    backgroundColor: i % 2 === 1 ? C.red : C.green,
-                    opacity: 0.9,
-                  }}
-                />
-              );
-            })}
-          </div>
-          <div style={fx("row", 12, { justifyContent: "space-between", marginTop: 20 })}>
-            {tags.map((t, i) => {
-              const active = i < count;
-              return (
-                <div
-                  key={t}
-                  style={ts(HF, 22, 800, active ? C.goldBright : C.muted, {
-                    flex: 1,
-                    padding: "12px 0",
-                    borderRadius: 14,
-                    backgroundColor: active ? "rgba(212,175,55,0.18)" : C.cardSoft,
-                    border: `1px solid ${active ? C.gold : "rgba(255,255,255,0.08)"}`,
-                  })}
-                >
-                  {t}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-    </Stage>
-  );
+  const lot = ei(f, 0, 55, 0.5, 10.0).toFixed(1);
+  return <KeyCard tag="OVER-SIZE" title={`${lot} LOT`} sub="Beban margin membengkak" color={C.red} enter="left" />;
 };
-
-// 2. Spike & Lot Bahaya (330 - 732)
-export const SceneSpikeRisk: React.FC = () => {
+export const S14_Bahaya: React.FC = () => <KeyCard tag="PERINGATAN" title="BAHAYA!" sub="Margin call & stop out mengintai" color={C.red} enter="punch" shakeAt={0} />;
+export const S15_AkunBiru: React.FC = () => <KeyCard tag="SKENARIO A" title="AKUN BIRU" sub="Floating profit / win" color={C.blue} enter="left" />;
+export const S16_AkunMerah: React.FC = () => <KeyCard tag="SKENARIO B" title="AKUN MERAH" sub="Floating loss / cut loss" color={C.red} enter="right" />;
+export const S17_RebateJalan: React.FC = () => {
   const f = useCurrentFrame();
-  const spread = Math.round(ei(f, 0, 160, 14, 158));
-  const isLot = f >= 239;
-  const lot = ei(f, 239, 376, 0.5, 10.0).toFixed(1);
-
-  return (
-    <Stage>
-      <div style={{ width: "100%", textAlign: "center" }}>
-        <Pill label={isLot ? "RISIKO LOT GEDE" : "SPREAD & SLIPPAGE"} color={C.red} />
-        <div style={ts(HF, 50, 800, C.text, { lineHeight: 1.12, marginBottom: 24 })}>
-          {isLot ? "Lot gede = " : "Candle meledak, "}
-          <span style={{ color: C.red }}>{isLot ? "bahaya banget" : "slippage liar"}</span>
-        </div>
-        <div style={{ width: "100%", borderRadius: 28, backgroundColor: C.card, border: `1.5px solid ${C.redBd}`, padding: 28 }}>
-          <div style={fx("row", 0, { justifyContent: "space-between", marginBottom: 14 })}>
-            <span style={ts(HF, 22, 800, C.text)}>XAUUSD • NEWS</span>
-            <span style={ts(HF, 22, 800, C.red)}>{isLot ? `${lot} LOT` : `SPREAD ${spread} PTS`}</span>
-          </div>
-          <svg width="100%" viewBox="0 0 860 320" style={{ display: "block" }}>
-            <rect x={0} y={160 - spread * 0.65} width={860} height={spread * 1.3} fill={C.redSoft} />
-            <line x1={0} y1={160 - spread * 0.65} x2={860} y2={160 - spread * 0.65} stroke={C.red} strokeWidth={3} strokeDasharray="10 8" />
-            <line x1={0} y1={160 + spread * 0.65} x2={860} y2={160 + spread * 0.65} stroke={C.red} strokeWidth={3} strokeDasharray="10 8" />
-            <path d="M20 175 L130 140 L240 240 L360 35 L480 285 L600 65 L720 250 L840 120" fill="none" stroke={C.goldBright} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          <div style={{ marginTop: 18, padding: "16px 20px", borderRadius: 16, backgroundColor: C.redSoft, border: `1px solid ${C.redBd}`, ...fx("row", 0, { justifyContent: "space-between" }) }}>
-            <span style={ts(BF, 20, 700, C.muted)}>Eksekusi</span>
-            <span style={ts(HF, 22, 800, C.red)}>{isLot ? "STOP OUT / MC" : "SLIPPAGE GILA"}</span>
-          </div>
-        </div>
-      </div>
-    </Stage>
-  );
+  const v = Math.round(ei(f, 0, 80, 120, 3450));
+  return <KeyCard tag="MODEL IB" title={`+$${v}`} sub="Rebate per lot tetap jalan" enter="up" />;
 };
-
-// 3. Rebate & Overtrade (732 - 1107)
-export const SceneRebateTrap: React.FC = () => {
+export const S18_KantongIB: React.FC = () => <KeyCard tag="KOMISI" title="MASUK IB" sub="Tetap cair apapun hasilmu" color={C.amber} enter="punch" />;
+export const S19_Overtrade: React.FC = () => {
   const f = useCurrentFrame();
-  const meter = Math.round(ei(f, 0, 340, 28, 96));
-  const rebate = Math.round(ei(f, 0, 340, 180, 5420));
-
-  return (
-    <Stage>
-      <div style={{ width: "100%", textAlign: "center" }}>
-        <Pill label="JEBAKAN REBATE IB" color={C.amber} />
-        <div style={ts(HF, 50, 800, C.text, { lineHeight: 1.12, marginBottom: 24 })}>
-          Biru atau merah, <span style={{ color: C.goldBright }}>rebate jalan</span>
-        </div>
-        <div style={{ width: "100%", borderRadius: 28, backgroundColor: C.card, border: `1.5px solid ${C.goldDim}`, padding: 28 }}>
-          <div style={fx("row", 0, { justifyContent: "space-between", marginBottom: 12 })}>
-            <span style={ts(BF, 20, 700, C.muted)}>AKTIVITAS OVERTRADE</span>
-            <span style={ts(HF, 36, 800, C.amber)}>{meter}%</span>
-          </div>
-          <div style={{ height: 18, borderRadius: 99, backgroundColor: "rgba(255,255,255,0.08)", overflow: "hidden", marginBottom: 24 }}>
-            <div style={{ width: `${meter}%`, height: "100%", background: `linear-gradient(90deg, ${C.gold}, ${C.red})` }} />
-          </div>
-          <div style={fx("column", 14, { alignItems: "stretch" })}>
-            {[
-              ["AKUN BIRU", "Rebate masuk ✓", C.green],
-              ["AKUN MERAH", "Rebate masuk ✓", C.red],
-              ["TOTAL KOMISI IB", `+$${rebate}`, C.goldBright],
-            ].map(([k, v, col]) => (
-              <div key={k} style={{ padding: "18px 22px", borderRadius: 18, backgroundColor: C.cardSoft, border: "1px solid rgba(255,255,255,0.08)", ...fx("row", 0, { justifyContent: "space-between" }) }}>
-                <span style={ts(HF, 24, 800, C.text)}>{k}</span>
-                <span style={ts(HF, 24, 800, col)}>{v}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </Stage>
-  );
+  const x = Math.round(ei(f, 0, 50, 3, 28));
+  return <KeyCard tag="SIKLUS" title={`${x}x ENTRY`} sub="Overtrade pas news" color={C.red} enter="left" />;
 };
-
-// 4. Disiplin & Aturan (1107 - 1450)
-export const SceneDiscipline: React.FC = () => {
-  const f = useCurrentFrame();
-  const showRule = f >= 149;
-
-  return (
-    <Stage>
-      <div style={{ width: "100%", textAlign: "center" }}>
-        <Pill label="ATURAN & RISIKO" />
-        <div style={ts(HF, 50, 800, C.text, { lineHeight: 1.12, marginBottom: 24 })}>
-          Bukan ikut ramean, <span style={{ color: C.green }}>jaga aturan</span>
-        </div>
-        <div style={{ width: "100%", borderRadius: 28, backgroundColor: C.card, border: `1.5px solid ${C.goldDim}`, padding: 28 }}>
-          <svg width="100%" viewBox="0 0 860 280" style={{ display: "block", marginBottom: 18 }}>
-            <path d="M20 90 L140 160 L240 110 L360 225 L480 175 L620 250 L840 230" fill="none" stroke={C.red} strokeWidth={5} strokeDasharray="10 8" />
-            <path d="M20 225 L190 190 L370 162 L560 124 L840 72" fill="none" stroke={C.green} strokeWidth={7} strokeLinecap="round" opacity={showRule ? 1 : 0.35} />
-          </svg>
-          <div style={fx("row", 14)}>
-            <div style={{ flex: 1, padding: 18, borderRadius: 18, backgroundColor: C.redSoft, border: `1px solid ${C.redBd}` }}>
-              <div style={ts(HF, 22, 800, C.red)}>✕ Ikut Ramean</div>
-              <div style={ts(BF, 18, 600, C.muted, { marginTop: 4 })}>Volatilitas ekstrem</div>
-            </div>
-            <div style={{ flex: 1, padding: 18, borderRadius: 18, backgroundColor: "rgba(52,211,153,0.12)", border: "1px solid rgba(52,211,153,0.45)" }}>
-              <div style={ts(HF, 22, 800, C.green)}>✓ Risiko Terkontrol</div>
-              <div style={ts(BF, 18, 600, C.muted, { marginTop: 4 })}>Aturan tetap jalan</div>
-            </div>
-          </div>
-        </div>
+export const S20_KomisiTebal: React.FC = () => <KeyCard tag="AKUMULASI" title="MAKIN TEBAL" sub="Semakin sering, semakin besar" enter="up" />;
+export const S21_HatiHati: React.FC = () => <KeyCard tag="FILTER" title="HATI-HATI" sub="Jangan telan mentah ajakan entry" color={C.amber} enter="punch" shakeAt={4} />;
+export const S22_Volatilitas: React.FC = () => <KeyCard tag="KONDISI" title="EKSTREM" sub="Volatilitas di luar batas wajar" color={C.red} enter="right" />;
+export const S23_BukanRamean: React.FC = () => <KeyCard tag="MINDSET" title="BUKAN RAMEAN" sub="Trading bukan FOMO massal" color={C.red} enter="left" />;
+export const S24_Aturan: React.FC = () => <KeyCard tag="FONDASI" title="JAGA ATURAN" sub="SOP jalan sebelum entry" color={C.green} enter="up" />;
+export const S25_Risiko: React.FC = () => <KeyCard tag="KONTROL" title="TERKONTROL" sub="Risiko diukur di depan" color={C.green} enter="right" />;
+export const S26_Aether: React.FC = () => <KeyCard tag="SISTEM" title="AETHER ENGINE" sub="Bukan jual mimpi profit instan" enter="punch" />;
+export const S27_FokusSatu: React.FC = () => <KeyCard tag="PRINSIP" title="ATURAN JELAS" sub="Fokus satu: struktur & batas" color={C.green} enter="left" />;
+export const S28_HardSL: React.FC = () => <KeyCard tag="PROTEKSI" title="HARD STOP LOSS" sub="Wajib terpasang tiap posisi" color={C.green} enter="punch" shakeAt={3} />;
+export const S29_Disiplin: React.FC = () => <KeyCard tag="EKSEKUSI" title="TANPA EMOSI" sub="Disiplin ikuti rencana" enter="right" />;
+export const S30_Berisiko: React.FC = () => <KeyCard tag="DISCLAIMER" title="RISIKO TINGGI" sub="Trading tetap berisiko tinggi" color={C.red} enter="punch" shakeAt={0} />;
+export const S31_Realistis: React.FC = () => <KeyCard tag="TRANSPARAN" title="REALISTIS" sub="Lihat detailnya apa adanya" color={C.amber} enter="up" />;
+export const S32_CtaBio: React.FC = () => (
+  <CutStage enter="punch">
+    <div style={{ width: "100%", textAlign: "center" }}>
+      <Img
+        src={staticFile("logo.png")}
+        style={{ width: 240, height: 185, objectFit: "contain", margin: "0 auto 14px", filter: "drop-shadow(0 14px 36px rgba(212,175,55,.45))" }}
+      />
+      <div style={ts(HF, 32, 800, "#07080C", { padding: "18px 40px", borderRadius: 999, background: `linear-gradient(135deg,${C.goldBright},${C.gold} 55%,${C.goldDark})`, display: "inline-block" })}>
+        CEK LINK DI BIO
       </div>
-    </Stage>
-  );
-};
-
-// 5. Aether Engine Checklist + CTA (1450 - 1900)
-export const SceneAetherFinal: React.FC = () => {
-  const f = useCurrentFrame();
-  const activeCount = f < 113 ? 0 : f < 175 ? 1 : f < 298 ? 2 : 3;
-  const isCta = f >= 347;
-
-  const items = [
-    ["01", "Aturan Jelas", "Tanpa janji profit instan"],
-    ["02", "Hard Stop Loss", "Wajib terpasang tiap posisi"],
-    ["03", "Disiplin Tanpa Emosi", "Eksekusi konsisten"],
-  ];
-
-  return (
-    <Stage>
-      <div style={{ width: "100%", textAlign: "center" }}>
-        <Pill label="AETHER ENGINE" color={C.goldBright} />
-        <Img
-          src={staticFile("logo.png")}
-          style={{
-            width: 170,
-            height: 125,
-            objectFit: "contain",
-            margin: "0 auto 14px",
-            filter: "drop-shadow(0 10px 26px rgba(212,175,55,0.35))",
-          }}
-        />
-        <div style={ts(HF, 44, 800, C.text, { marginBottom: 20 })}>
-          {isCta ? "Cek detail realistis di bio" : "Fokus satu: sistem disiplin"}
-        </div>
-        <div style={fx("column", 14, { width: "100%", alignItems: "stretch" })}>
-          {items.map(([n, t, s], i) => {
-            const on = i < activeCount;
-            return (
-              <div
-                key={n}
-                style={{
-                  padding: "20px 24px",
-                  borderRadius: 20,
-                  backgroundColor: C.card,
-                  border: `1.5px solid ${on ? C.gold : "rgba(255,255,255,0.1)"}`,
-                  ...fx("row", 0, { justifyContent: "space-between" }),
-                }}
-              >
-                <div style={{ textAlign: "left" }}>
-                  <div style={ts(HF, 26, 800, on ? C.goldBright : C.text)}>{n} • {t}</div>
-                  <div style={ts(BF, 19, 500, C.muted)}>{s}</div>
-                </div>
-                <span style={ts(HF, 22, 800, on ? C.green : C.muted)}>{on ? "AKTIF ✓" : "LOCK"}</span>
-              </div>
-            );
-          })}
-        </div>
-        <div style={ts(HF, 26, 800, "#101114", { marginTop: 22, padding: "18px 34px", borderRadius: 999, background: `linear-gradient(135deg, ${C.goldBright}, ${C.gold})`, display: "inline-block" })}>
-          CEK LINK DI BIO • BERISIKO TINGGI
-        </div>
-      </div>
-    </Stage>
-  );
-};
+    </div>
+  </CutStage>
+);

@@ -20,8 +20,10 @@ import {
   V_NewsGrid,
   V_NotRamean,
   V_Overtrade,
+  V_Realist,
   V_RebateFlow,
   V_RuleControl,
+  V_SlippageMeter,
   V_SpreadWiden,
   V_WarningExtrem,
 } from "./scenesA";
@@ -41,13 +43,14 @@ export const AetherEngineVideo: React.FC = () => (
     <KineticBg />
     <Audio src={staticFile("vo.mp3")} volume={1} />
 
-    {/* 20 Ilustrasi Motion Cut = persis 21 cue subtitles.srt (1900 frames @ 30fps) */}
+    {/* 21 Cut Ilustrasi = persis 21 cue subtitles.srt (1900 frames @ 30fps) */}
     <Sequence from={0} durationInFrames={56}><V_Intro /></Sequence>
     <Sequence from={56} durationInFrames={85}><V_IBShout /></Sequence>
     <Sequence from={141} durationInFrames={147}><V_NewsGrid /></Sequence>
     <Sequence from={288} durationInFrames={42}><V_GampangStamp /></Sequence>
     <Sequence from={330} durationInFrames={85}><V_SpreadWiden /></Sequence>
-    <Sequence from={415} durationInFrames={154}><V_CandleWhip /></Sequence>
+    <Sequence from={415} durationInFrames={70}><V_SlippageMeter /></Sequence>
+    <Sequence from={485} durationInFrames={84}><V_CandleWhip /></Sequence>
     <Sequence from={569} durationInFrames={79}><V_LotGede /></Sequence>
     <Sequence from={648} durationInFrames={84}><V_Bahaya /></Sequence>
     <Sequence from={732} durationInFrames={95}><V_BlueRed /></Sequence>
@@ -61,13 +64,15 @@ export const AetherEngineVideo: React.FC = () => (
     <Sequence from={1563} durationInFrames={62}><V_FocusOne /></Sequence>
     <Sequence from={1625} durationInFrames={123}><V_HardSL /></Sequence>
     <Sequence from={1748} durationInFrames={49}><V_Disclaimer /></Sequence>
-    <Sequence from={1797} durationInFrames={103}><V_CtaBio /></Sequence>
+    <Sequence from={1797} durationInFrames={59}><V_Realist /></Sequence>
+    <Sequence from={1856} durationInFrames={44}><V_CtaBio /></Sequence>
 
     <Sfx at={56} file="whoosh" vol={0.45} />
     <Sfx at={141} file="pop" vol={0.4} />
     <Sfx at={288} file="thud" vol={0.6} />
     <Sfx at={330} file="whoosh" vol={0.45} />
-    <Sfx at={415} file="thud" vol={0.58} />
+    <Sfx at={415} file="pop" vol={0.45} />
+    <Sfx at={485} file="thud" vol={0.58} />
     <Sfx at={648} file="thud" vol={0.62} />
     <Sfx at={732} file="whoosh" vol={0.45} />
     <Sfx at={827} file="chime" vol={0.45} />
@@ -79,7 +84,8 @@ export const AetherEngineVideo: React.FC = () => (
     <Sfx at={1450} file="chime" vol={0.48} />
     <Sfx at={1625} file="pop" vol={0.42} />
     <Sfx at={1748} file="thud" vol={0.58} />
-    <Sfx at={1797} file="chime" vol={0.5} />
+    <Sfx at={1797} file="pop" vol={0.42} />
+    <Sfx at={1856} file="chime" vol={0.52} />
 
     <HudBar />
     <SyncCaption />

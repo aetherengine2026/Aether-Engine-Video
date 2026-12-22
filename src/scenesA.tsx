@@ -91,7 +91,7 @@ export const FeedBg: React.FC = () => {
   );
 };
 
-// Top HUD persis gaya video_1: XAUUSD • MODE | 5 segmen | LABEL 00:xx/01:03
+// Top HUD persis gaya video_1
 export const FeedHud: React.FC = () => {
   const f = useCurrentFrame();
   const { fps, durationInFrames: D } = useVideoConfig();
@@ -106,14 +106,7 @@ export const FeedHud: React.FC = () => {
     f < 1450 ? [3, "DISIPLIN", "ATURAN", C.gold] : [4, "AETHER", "SISTEM", C.goldBright];
 
   return (
-    <div
-      style={ab({
-        top: 64,
-        left: 44,
-        right: 44,
-        ...fx("row", 0, { justifyContent: "space-between" }),
-      })}
-    >
+    <div style={ab({ top: 64, left: 44, right: 44, ...fx("row", 0, { justifyContent: "space-between" }) })}>
       <div style={fx("row", 10)}>
         <span style={{ width: 10, height: 10, borderRadius: "50%", backgroundColor: col }} />
         <span style={ts(HF, 22, 800, C.text)}>XAUUSD</span>
@@ -178,13 +171,11 @@ export const FeedCaption: React.FC = () => {
           return (
             <span
               key={`${a}-${i}`}
-              style={{
-                ...ts(HF, 30, 800, isCur ? "#101114" : C.text, {
-                  padding: isCur ? "2px 9px" : "2px 2px",
-                  borderRadius: 8,
-                  backgroundColor: isCur ? C.goldBright : "transparent",
-                }),
-              }}
+              style={ts(HF, 30, 800, isCur ? "#101114" : C.text, {
+                padding: isCur ? "2px 9px" : "2px 2px",
+                borderRadius: 8,
+                backgroundColor: isCur ? C.goldBright : "transparent",
+              })}
             >
               {w}
             </span>
@@ -197,7 +188,7 @@ export const FeedCaption: React.FC = () => {
 
 const Pill: React.FC<{ label: string; color?: string }> = ({ label, color = C.gold }) => (
   <div
-    style={{
+    style={ts(BF, 18, 700, color, {
       display: "inline-flex",
       alignItems: "center",
       gap: 8,
@@ -205,9 +196,9 @@ const Pill: React.FC<{ label: string; color?: string }> = ({ label, color = C.go
       borderRadius: 999,
       backgroundColor: `${color}18`,
       border: `1px solid ${color}66`,
-      ...ts(BF, 18, 700, color, { letterSpacing: 2 }),
+      letterSpacing: 2,
       marginBottom: 18,
-    }}
+    })}
   >
     <span style={{ width: 7, height: 7, borderRadius: "50%", backgroundColor: color }} />
     {label}
@@ -220,7 +211,7 @@ const Stage: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </AbsoluteFill>
 );
 
-// 1. Hook News (0 - 330): Card setup NFP/CPI/PPI/FOMC + candle preview
+// 1. Hook News (0 - 330)
 export const SceneNewsHook: React.FC = () => {
   const f = useCurrentFrame();
   const count = Math.min(4, 1 + Math.floor(ei(f, 90, 275, 0, 4)));
@@ -231,7 +222,7 @@ export const SceneNewsHook: React.FC = () => {
     <Stage>
       <div style={{ width: "100%", textAlign: "center" }}>
         <Pill label="REALITA IB & NEWS" />
-        <div style={{ ...ts(HF, 52, 800, C.text, { lineHeight: 1.12, marginBottom: 26 }) }}>
+        <div style={ts(HF, 52, 800, C.text, { lineHeight: 1.12, marginBottom: 26 })}>
           Banyak IB teriak <span style={{ color: C.goldBright }}>GAS NEWS</span>
         </div>
         <div style={{ width: "100%", borderRadius: 28, backgroundColor: C.card, border: `1.5px solid ${C.goldDim}`, padding: 28 }}>
@@ -239,20 +230,37 @@ export const SceneNewsHook: React.FC = () => {
             <span style={ts(HF, 22, 800, C.text)}>XAUUSD • RILIS</span>
             <span style={ts(BF, 18, 700, C.goldBright)}>HIGH IMPACT</span>
           </div>
-          <div style={{ ...fx("row", 12, { height: 220, alignItems: "flex-end", justifyContent: "space-between", padding: "0 10px 16px", borderBottom: "1px solid rgba(255,255,255,0.08)" })}>
+          <div style={fx("row", 12, { height: 220, alignItems: "flex-end", justifyContent: "space-between", padding: "0 10px 16px", borderBottom: "1px solid rgba(255,255,255,0.08)" })}>
             {bars.map((h, i) => {
               const show = ei(f, i * 18, i * 18 + 20, 0, 1);
-              const isRed = i % 2 === 1;
               return (
-                <div key={i} style={{ width: 42, height: h * show, borderRadius: 6, backgroundColor: isRed ? C.red : C.green, opacity: 0.9 }} />
+                <div
+                  key={i}
+                  style={{
+                    width: 42,
+                    height: h * show,
+                    borderRadius: 6,
+                    backgroundColor: i % 2 === 1 ? C.red : C.green,
+                    opacity: 0.9,
+                  }}
+                />
               );
             })}
           </div>
-          <div style={{ ...fx("row", 12, { justifyContent: "space-between", marginTop: 20 }) }}>
+          <div style={fx("row", 12, { justifyContent: "space-between", marginTop: 20 })}>
             {tags.map((t, i) => {
               const active = i < count;
               return (
-                <div key={t} style={{ flex: 1, padding: "12px 0", borderRadius: 14, backgroundColor: active ? "rgba(212,175,55,0.18)" : C.cardSoft, border: `1px solid ${active ? C.gold : "rgba(255,255,255,0.08)"}`, ...ts(HF, 22, 800, active ? C.goldBright : C.muted) }}>
+                <div
+                  key={t}
+                  style={ts(HF, 22, 800, active ? C.goldBright : C.muted, {
+                    flex: 1,
+                    padding: "12px 0",
+                    borderRadius: 14,
+                    backgroundColor: active ? "rgba(212,175,55,0.18)" : C.cardSoft,
+                    border: `1px solid ${active ? C.gold : "rgba(255,255,255,0.08)"}`,
+                  })}
+                >
                   {t}
                 </div>
               );
@@ -264,7 +272,7 @@ export const SceneNewsHook: React.FC = () => {
   );
 };
 
-// 2. Spike & Lot Bahaya (330 - 732): Spread melebar + Lot gede bahaya
+// 2. Spike & Lot Bahaya (330 - 732)
 export const SceneSpikeRisk: React.FC = () => {
   const f = useCurrentFrame();
   const spread = Math.round(ei(f, 0, 160, 14, 158));
@@ -275,8 +283,9 @@ export const SceneSpikeRisk: React.FC = () => {
     <Stage>
       <div style={{ width: "100%", textAlign: "center" }}>
         <Pill label={isLot ? "RISIKO LOT GEDE" : "SPREAD & SLIPPAGE"} color={C.red} />
-        <div style={{ ...ts(HF, 50, 800, C.text, { lineHeight: 1.12, marginBottom: 24 }) }}>
-          {isLot ? <>Lot gede = <span style={{ color: C.red }}>bahaya banget</span></> : <>Candle meledak, <span style={{ color: C.red }}>slippage liar</span></>}
+        <div style={ts(HF, 50, 800, C.text, { lineHeight: 1.12, marginBottom: 24 })}>
+          {isLot ? "Lot gede = " : "Candle meledak, "}
+          <span style={{ color: C.red }}>{isLot ? "bahaya banget" : "slippage liar"}</span>
         </div>
         <div style={{ width: "100%", borderRadius: 28, backgroundColor: C.card, border: `1.5px solid ${C.redBd}`, padding: 28 }}>
           <div style={fx("row", 0, { justifyContent: "space-between", marginBottom: 14 })}>
@@ -299,7 +308,7 @@ export const SceneSpikeRisk: React.FC = () => {
   );
 };
 
-// 3. Rebate & Overtrade (732 - 1107): Gauge komisi + log biru/merah
+// 3. Rebate & Overtrade (732 - 1107)
 export const SceneRebateTrap: React.FC = () => {
   const f = useCurrentFrame();
   const meter = Math.round(ei(f, 0, 340, 28, 96));
@@ -309,7 +318,7 @@ export const SceneRebateTrap: React.FC = () => {
     <Stage>
       <div style={{ width: "100%", textAlign: "center" }}>
         <Pill label="JEBAKAN REBATE IB" color={C.amber} />
-        <div style={{ ...ts(HF, 50, 800, C.text, { lineHeight: 1.12, marginBottom: 24 }) }}>
+        <div style={ts(HF, 50, 800, C.text, { lineHeight: 1.12, marginBottom: 24 })}>
           Biru atau merah, <span style={{ color: C.goldBright }}>rebate jalan</span>
         </div>
         <div style={{ width: "100%", borderRadius: 28, backgroundColor: C.card, border: `1.5px solid ${C.goldDim}`, padding: 28 }}>
@@ -338,7 +347,7 @@ export const SceneRebateTrap: React.FC = () => {
   );
 };
 
-// 4. Disiplin & Aturan (1107 - 1450): Perbandingan Tanpa Aturan vs Aturan Terkontrol
+// 4. Disiplin & Aturan (1107 - 1450)
 export const SceneDiscipline: React.FC = () => {
   const f = useCurrentFrame();
   const showRule = f >= 149;
@@ -347,7 +356,7 @@ export const SceneDiscipline: React.FC = () => {
     <Stage>
       <div style={{ width: "100%", textAlign: "center" }}>
         <Pill label="ATURAN & RISIKO" />
-        <div style={{ ...ts(HF, 50, 800, C.text, { lineHeight: 1.12, marginBottom: 24 }) }}>
+        <div style={ts(HF, 50, 800, C.text, { lineHeight: 1.12, marginBottom: 24 })}>
           Bukan ikut ramean, <span style={{ color: C.green }}>jaga aturan</span>
         </div>
         <div style={{ width: "100%", borderRadius: 28, backgroundColor: C.card, border: `1.5px solid ${C.goldDim}`, padding: 28 }}>
@@ -371,7 +380,7 @@ export const SceneDiscipline: React.FC = () => {
   );
 };
 
-// 5. Aether Engine Checklist + CTA (1450 - 1900): Persis gaya checklist akhir video_1
+// 5. Aether Engine Checklist + CTA (1450 - 1900)
 export const SceneAetherFinal: React.FC = () => {
   const f = useCurrentFrame();
   const activeCount = f < 113 ? 0 : f < 175 ? 1 : f < 298 ? 2 : 3;
@@ -397,7 +406,7 @@ export const SceneAetherFinal: React.FC = () => {
             filter: "drop-shadow(0 10px 26px rgba(212,175,55,0.35))",
           }}
         />
-        <div style={{ ...ts(HF, 44, 800, C.text, { marginBottom: 20 }) }}>
+        <div style={ts(HF, 44, 800, C.text, { marginBottom: 20 })}>
           {isCta ? "Cek detail realistis di bio" : "Fokus satu: sistem disiplin"}
         </div>
         <div style={fx("column", 14, { width: "100%", alignItems: "stretch" })}>
@@ -423,7 +432,7 @@ export const SceneAetherFinal: React.FC = () => {
             );
           })}
         </div>
-        <div style={{ marginTop: 22, padding: "18px 34px", borderRadius: 999, background: `linear-gradient(135deg, ${C.goldBright}, ${C.gold})`, ...ts(HF, 26, 800, "#101114"), display: "inline-block" }}>
+        <div style={ts(HF, 26, 800, "#101114", { marginTop: 22, padding: "18px 34px", borderRadius: 999, background: `linear-gradient(135deg, ${C.goldBright}, ${C.gold})`, display: "inline-block" })}>
           CEK LINK DI BIO • BERISIKO TINGGI
         </div>
       </div>

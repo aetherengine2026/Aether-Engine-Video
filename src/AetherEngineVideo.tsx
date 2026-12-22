@@ -1,123 +1,72 @@
 import React from "react";
-import { AbsoluteFill, Audio, Img, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, Img, Sequence, interpolate, random, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { C, HF, BF } from "./scenesA";
-import { Board, Bubble, Head, Money, Raka, Room, lin } from "./Raka";
 
-// frame lokal tiap scene
-const Deposit = () => {
+const lin = (f: number, a: number, b: number, x = 0, y = 1) => interpolate(f, [a, b], [x, y], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+const X = 12; // frame crossfade
+
+type Label = { at: number; text: string; c?: string; y?: number; size?: number };
+type Scene = {
+  from: number; to: number; img: string;
+  zoom: [number, number]; pan?: [number, number, number, number]; origin?: string;
+  fx?: "warm" | "red" | "rain" | "dust" | "night"; shakeAt?: number; labels: Label[];
+};
+
+// semua angka "at" = frame lokal scene
+const SCENES: Scene[] = [
+  { from: 0, to: 231, img: "s1", zoom: [1.0, 1.18], origin: "52% 45%", fx: "warm", labels: [{ at: 20, text: "Deposit $1.000", y: 250 }] },
+  { from: 231, to: 357, img: "s2", zoom: [1.06, 1.2], origin: "52% 40%", fx: "warm", labels: [{ at: 4, text: "0,50 LOT", c: C.amber, size: 120 }, { at: 58, text: "“Sekali ini aja…”", y: 1290, size: 50 }] },
+  { from: 357, to: 625, img: "s3", zoom: [1.0, 1.22], origin: "52% 40%", fx: "red", shakeAt: 84, labels: [{ at: 8, text: "Harga berlawanan $5", c: C.red, size: 54, y: 1290 }, { at: 84, text: "−$250", c: C.red, size: 170, y: 1100 }] },
+  { from: 625, to: 829, img: "s4", zoom: [1.04, 1.24], origin: "50% 52%", fx: "rain", shakeAt: 115, labels: [{ at: 38, text: "Masuk lagi!", c: C.amber, y: 250 }, { at: 115, text: "KENA LAGI  −$250", c: C.red, y: 350 }] },
+  { from: 829, to: 1123, img: "s5", zoom: [1.2, 1.0], origin: "60% 50%", fx: "dust", labels: [{ at: 20, text: "Saldo tinggal $500", c: C.red, y: 250 }, { at: 140, text: "Harus profit 100%", c: C.goldBright, y: 350 }] },
+  { from: 1123, to: 1433, img: "s6", zoom: [1.0, 1.16], pan: [0, 0, 0, -40], origin: "50% 60%", fx: "dust", labels: [{ at: 8, text: "Besoknya…", y: 250 }, { at: 190, text: "Sekali salah:", y: 250 }, { at: 205, text: "MAKS. RUGI $10", c: C.goldBright, y: 350, size: 80 }] },
+  { from: 1433, to: 1682, img: "s7", zoom: [1.14, 1.04], origin: "55% 45%", fx: "dust", labels: [{ at: 94, text: "LOT 0,02", c: C.green, y: 250, size: 120 }, { at: 120, text: "Rugi maks. $10", y: 390, size: 50 }] },
+  { from: 1682, to: 1893, img: "s8", zoom: [1.0, 1.14], pan: [0, 0, -30, 0], origin: "58% 45%", fx: "night", labels: [{ at: 20, text: "Bisa tidur.", c: C.goldBright, y: 250 }, { at: 127, text: "Posisi: LOSS −$10", c: C.red, y: 350 }] },
+  { from: 1893, to: 2040, img: "s9", zoom: [1.0, 1.1], origin: "50% 40%", fx: "warm", labels: [{ at: 4, text: "Pernah di posisi Raka?", c: C.goldBright, y: 250 }, { at: 72, text: "Ceritain di komentar 👇", y: 1200 }] },
+];
+
+const Particles: React.FC<{ kind: NonNullable<Scene["fx"]> }> = ({ kind }) => {
   const f = useCurrentFrame();
+  const rain = kind === "rain";
+  const color = kind === "red" ? "#FF6B6B" : kind === "night" ? "#BFD8FF" : rain ? "#BFD0E8" : "#FFE2A8";
   return (
-    <Room>
-      {f > 90 && <Board up from={90} />}
-      <Raka mood={f < 170 ? "happy" : "smug"} />
-      <Bubble d={10} text="Deposit $1.000 ✓" c={C.goldBright} />
-    </Room>
+    <AbsoluteFill>
+      {Array.from({ length: rain ? 70 : 34 }).map((_, i) => {
+        const speed = rain ? 45 + random(`v${i}`) * 25 : -(0.6 + random(`v${i}`) * 2);
+        const y = (((random(`y${i}`) * 1920 + f * speed) % 1920) + 1920) % 1920;
+        const size = 3 + random(`s${i}`) * 7;
+        return <div key={i} style={{ position: "absolute", left: random(`x${i}`) * 1080 + Math.sin(f / 30 + i) * (rain ? 0 : 20), top: y, width: rain ? 2 : size, height: rain ? 50 : size, borderRadius: size, background: color, opacity: rain ? 0.28 : 0.45 }} />;
+      })}
+    </AbsoluteFill>
   );
 };
-const BigLot = () => {
+
+const Shot: React.FC<{ s: Scene }> = ({ s }) => {
   const f = useCurrentFrame();
+  const len = s.to - s.from;
+  const t = lin(f, 0, len + X);
+  const scale = s.zoom[0] + (s.zoom[1] - s.zoom[0]) * t;
+  const [x0, y0, x1, y1] = s.pan ?? [0, 0, 0, 0];
+  const k = s.shakeAt !== undefined && f >= s.shakeAt && f < s.shakeAt + 18 ? (s.shakeAt + 18 - f) * 1.6 : 0;
+  const pulse = s.fx === "red" || s.fx === "rain" ? 0.18 + Math.sin(f / 6) * 0.1 : 0;
   return (
-    <Room tint={C.amber}>
-      <Board up />
-      <Raka mood="smug" tap />
-      <Bubble d={0} text={`LOT ${lin(f, 0, 30, 0.01, 0.5).toFixed(2)}`} c={C.amber} />
-      {f >= 57 && <Bubble d={57} text="Sekali ini aja…" y={1150} />}
-    </Room>
-  );
-};
-const Loss = () => {
-  const f = useCurrentFrame();
-  return (
-    <Room tint={C.red}>
-      <Board up={false} dur={80} />
-      <Raka mood={f < 40 ? "smug" : f < 156 ? "shock" : "sad"} />
-      <Money from={84} />
-      <Bubble d={84} text="−$250" c={C.red} />
-    </Room>
-  );
-};
-const Revenge = () => {
-  const f = useCurrentFrame();
-  return (
-    <Room tint={C.red}>
-      <Board up={false} from={55} dur={60} />
-      <Raka mood={f < 115 ? "angry" : "shock"} tap={f < 115} />
-      <Money from={115} />
-      <Bubble d={38} text="Masuk lagi!" c={C.amber} />
-      {f >= 115 && <Bubble d={115} text="KENA LAGI" c={C.red} />}
-    </Room>
-  );
-};
-const Half = () => {
-  const f = useCurrentFrame();
-  const h = lin(f, 10, 60, 300, 150);
-  return (
-    <Room tint={C.red}>
-      <Board up={false} dur={1} />
-      <Raka mood="sad" phone={false} />
-      <g transform="translate(80 0)">
-        <rect x="0" y="590" width="110" height="300" rx="16" fill="none" stroke="#C9CCD6" strokeWidth="7" />
-        <rect x="8" y={890 - h} width="94" height={h - 8} rx="10" fill={C.gold} />
-      </g>
-      <Bubble d={20} text={`Saldo $${Math.round(h / 0.3)}`} c={C.red} />
-      {f >= 170 && <Bubble d={170} text="Harus profit 100%" c={C.goldBright} y={1150} />}
-    </Room>
-  );
-};
-const Rule = () => {
-  const f = useCurrentFrame();
-  const w = (a: number) => lin(f, a, a + 30, 0, 1);
-  const writing = f > 185 && f < 280;
-  return (
-    <Room day tint={C.green}>
-      <Raka mood={f < 185 ? "calm" : "happy"} phone={false} />
-      {f >= 80 && (
-        <g>
-          <rect x="223" y="700" width="400" height="230" rx="12" fill="#F4EFDF" />
-          {[750, 800].map((y, i) => <path key={y} d={`M263 ${y} q30 -18 60 0 t60 0 t60 0 t60 0 t60 0`} stroke="#333" strokeWidth="7" fill="none" pathLength={1} strokeDasharray="1" strokeDashoffset={1 - w(185 + i * 35)} />)}
-          {f >= 250 && <text x="423" y="895" textAnchor="middle" fill="#B3261E" fontSize="84" fontWeight="800" fontFamily={HF}>MAX $10</text>}
-          {writing && <g transform={`translate(${290 + ((f * 7) % 260)} ${f < 220 ? 750 : 800}) rotate(35)`}><rect x="-8" y="-130" width="18" height="120" fill={C.gold} /><circle cy="-60" r="34" fill="#E8B08A" /></g>}
-        </g>
-      )}
-      <Bubble d={0} text="Besoknya…" />
-    </Room>
-  );
-};
-const SmallLot = () => {
-  const f = useCurrentFrame();
-  return (
-    <Room day tint={C.green}>
-      <Board up={false} dur={60} />
-      <Raka mood={f < 94 ? "calm" : "happy"} tap={f > 70 && f < 100} />
-      <Bubble d={94} text="LOT 0,02" c={C.green} />
-      {f >= 115 && <Bubble d={115} text="Rugi maks. $10" y={1150} />}
-    </Room>
-  );
-};
-const Sleep = () => {
-  const f = useCurrentFrame();
-  const br = Math.sin(f / 16) * 8;
-  return (
-    <Room tint="#60A5FA">
-      <rect x="90" y="600" width="70" height="300" rx="20" fill="#5B3E2B" />
-      <rect x="140" y="660" width="300" height="140" rx="65" fill="#E9ECF5" />
-      <g transform="rotate(-14 300 640)"><Head mood="sleep" x={300} y={640} /></g>
-      <path d={`M350 ${750 - br} Q600 ${660 - br} 790 760 L790 900 L160 900 L160 790 Q260 760 350 ${750 - br}`} fill="#3B5BA9" />
-      {[0, 1, 2].map((i) => { const t = (f + i * 20) % 60; return <text key={i} x={400 + t * 2} y={540 - t * 3} fontSize={40 + t} fill="#fff" opacity={1 - t / 60} fontFamily={HF} fontWeight="800">Z</text>; })}
-      {f >= 127 && <Bubble d={127} text="Posisi: LOSS −$10" c={C.red} />}
-    </Room>
-  );
-};
-const Comment = () => {
-  const f = useCurrentFrame();
-  return (
-    <Room day tint={C.gold}>
-      <Raka mood="happy" phone={false} />
-      <path d={`M640 800 Q740 720 ${720 + Math.sin(f / 5) * 40} 560`} stroke="#3B5BA9" strokeWidth="66" fill="none" strokeLinecap="round" />
-      <circle cx={720 + Math.sin(f / 5) * 40} cy="545" r="40" fill="#E8B08A" />
-      <Bubble d={0} text="Pernah kayak gue?" c={C.goldBright} />
-      {f >= 72 && <Bubble d={72} text="Ceritain di komentar 👇" y={1150} />}
-    </Room>
+    <AbsoluteFill style={{ opacity: s.from === 0 ? 1 : lin(f, 0, X), overflow: "hidden", backgroundColor: C.bg }}>
+      <Img src={staticFile(`${s.img}.jpg`)} style={{ width: "100%", height: "100%", objectFit: "cover", transformOrigin: s.origin, transform: `translate(${x0 + (x1 - x0) * t + Math.sin(f * 3.7) * k}px, ${y0 + (y1 - y0) * t + Math.cos(f * 4.3) * k}px) scale(${scale + k / 900})` }} />
+      {pulse > 0 && <AbsoluteFill style={{ boxShadow: "inset 0 0 260px 60px rgba(220,30,30,1)", opacity: pulse }} />}
+      {s.fx && <Particles kind={s.fx} />}
+      <AbsoluteFill style={{ background: "linear-gradient(rgba(5,6,10,.6), transparent 20%, transparent 62%, rgba(5,6,10,.85))" }} />
+      {s.shakeAt !== undefined && <AbsoluteFill style={{ background: "#FF2A2A", opacity: f >= s.shakeAt ? lin(f, s.shakeAt, s.shakeAt + 9, 0.45, 0) : 0 }} />}
+      {s.labels.map((l, i) => {
+        const next = s.labels.find((o, j) => j > i && (o.y ?? 1160) === (l.y ?? 1160));
+        if (f < l.at || (next && f >= next.at)) return null;
+        const p = lin(f, l.at, l.at + 8);
+        return (
+          <div key={i} style={{ position: "absolute", top: l.y ?? 1160, left: 60, right: 60, textAlign: "center", opacity: p, transform: `scale(${1.25 - 0.25 * p})`, fontFamily: HF, fontWeight: 800, fontSize: l.size ?? 68, color: l.c ?? C.text, textShadow: "0 4px 18px rgba(0,0,0,.95), 0 0 50px rgba(0,0,0,.8)" }}>
+            {l.text}
+          </div>
+        );
+      })}
+    </AbsoluteFill>
   );
 };
 
@@ -150,41 +99,33 @@ const Caption = () => {
   );
 };
 
-const Frame = () => {
+const Hud = () => {
   const f = useCurrentFrame();
   const { durationInFrames: D } = useVideoConfig();
-  const bad = f >= 357 && f < 1123;
-  const col = bad ? C.red : f >= 1123 ? C.green : C.gold;
   return (
-    <AbsoluteFill style={{ backgroundColor: C.bg }}>
-      <AbsoluteFill style={{ background: `radial-gradient(circle at 50% 45%, ${col}26, transparent 68%)` }} />
-      <AbsoluteFill style={{ backgroundImage: `linear-gradient(${C.gold}0D 1px,transparent 1px),linear-gradient(90deg,${C.gold}0D 1px,transparent 1px)`, backgroundSize: "96px 96px", backgroundPosition: `${-f * 2}px 0` }} />
+    <AbsoluteFill>
       <div style={{ position: "absolute", top: 0, left: 0, height: 8, width: `${(f / D) * 100}%`, background: C.gold }} />
-      <div style={{ position: "absolute", top: 112, left: 84, right: 150, height: 80, borderRadius: 18, border: `1.5px solid ${col}88`, background: "rgba(11,13,18,0.92)", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 24px", fontFamily: HF, fontWeight: 800, fontSize: 28 }}>
+      <div style={{ position: "absolute", top: 112, left: 84, right: 150, height: 80, borderRadius: 18, border: `1.5px solid ${C.gold}88`, background: "rgba(11,13,18,0.82)", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 24px", fontFamily: HF, fontWeight: 800, fontSize: 28 }}>
         <span style={{ display: "flex", alignItems: "center", gap: 12, color: C.goldBright }}>
           <span style={{ width: 62, height: 58, overflow: "hidden", display: "block" }}>
             <Img src={staticFile("logo.png")} style={{ width: 62, height: 76, objectFit: "cover", objectPosition: "top" }} />
           </span>
           AETHER ENGINE
-        </span><span style={{ color: col }}>CERITA RAKA</span>
+        </span>
+        <span style={{ color: C.text }}>CERITA RAKA</span>
       </div>
-      <div style={{ position: "absolute", bottom: 300, left: 84, right: 150, textAlign: "center", fontFamily: BF, fontSize: 26, color: C.muted }}>Cerita ilustrasi • Trading berisiko tinggi</div>
+      <div style={{ position: "absolute", bottom: 300, left: 84, right: 150, textAlign: "center", fontFamily: BF, fontSize: 26, color: "#D6D9E2", textShadow: "0 2px 8px #000" }}>Cerita ilustrasi • Trading berisiko tinggi</div>
     </AbsoluteFill>
   );
 };
-
-const SCENES: [number, number, React.FC][] = [
-  [0, 231, Deposit], [231, 357, BigLot], [357, 625, Loss], [625, 829, Revenge], [829, 1123, Half],
-  [1123, 1433, Rule], [1433, 1682, SmallLot], [1682, 1893, Sleep], [1893, 2040, Comment],
-];
 const SFX: [number, string][] = [[231, "whoosh"], [441, "thud"], [625, "whoosh"], [740, "thud"], [999, "thud"], [1193, "pop"], [1433, "whoosh"], [1527, "chime"], [1682, "whoosh"], [1893, "chime"]];
 
 export const AetherEngineVideo: React.FC = () => (
   <AbsoluteFill>
-    <Frame />
     <Audio src={staticFile("vo.mp3")} />
-    {SCENES.map(([a, b, S]) => <Sequence key={a} from={a} durationInFrames={b - a}><S /></Sequence>)}
+    {SCENES.map((s) => <Sequence key={s.img} from={s.from} durationInFrames={s.to - s.from + X}><Shot s={s} /></Sequence>)}
     {SFX.map(([at, n]) => <Sequence key={at} from={at} durationInFrames={30}><Audio src={staticFile(`sfx/${n}.mp3`)} volume={0.45} /></Sequence>)}
+    <Hud />
     <Caption />
   </AbsoluteFill>
 );

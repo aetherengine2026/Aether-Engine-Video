@@ -210,7 +210,7 @@ export const SyncCaption: React.FC = () => {
           return (
             <span
               key={`${a}-${i}`}
-              style={ts(HF, 29, 800, isCur ? "#07080C" : C.text, {
+              style={ts(HF, 40, 800, isCur ? "#07080C" : C.text, {
                 padding: isCur ? "2px 9px" : "2px 2px",
                 borderRadius: 8,
                 backgroundColor: isCur ? C.goldBright : "transparent",

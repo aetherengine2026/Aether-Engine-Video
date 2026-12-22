@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, Img, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { C, HF, BF } from "./scenesA";
 import { Board, Bubble, Head, Money, Raka, Room, lin } from "./Raka";
 
@@ -161,7 +161,12 @@ const Frame = () => {
       <AbsoluteFill style={{ backgroundImage: `linear-gradient(${C.gold}0D 1px,transparent 1px),linear-gradient(90deg,${C.gold}0D 1px,transparent 1px)`, backgroundSize: "96px 96px", backgroundPosition: `${-f * 2}px 0` }} />
       <div style={{ position: "absolute", top: 0, left: 0, height: 8, width: `${(f / D) * 100}%`, background: C.gold }} />
       <div style={{ position: "absolute", top: 112, left: 84, right: 150, height: 80, borderRadius: 18, border: `1.5px solid ${col}88`, background: "rgba(11,13,18,0.92)", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 24px", fontFamily: HF, fontWeight: 800, fontSize: 28 }}>
-        <span style={{ color: C.text }}>XAUUSD</span><span style={{ color: col }}>CERITA RAKA</span>
+        <span style={{ display: "flex", alignItems: "center", gap: 12, color: C.goldBright }}>
+          <span style={{ width: 62, height: 58, overflow: "hidden", display: "block" }}>
+            <Img src={staticFile("logo.png")} style={{ width: 62, height: 76, objectFit: "cover", objectPosition: "top" }} />
+          </span>
+          AETHER ENGINE
+        </span><span style={{ color: col }}>CERITA RAKA</span>
       </div>
       <div style={{ position: "absolute", bottom: 300, left: 84, right: 150, textAlign: "center", fontFamily: BF, fontSize: 26, color: C.muted }}>Cerita ilustrasi • Trading berisiko tinggi</div>
     </AbsoluteFill>
